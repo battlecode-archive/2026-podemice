@@ -12,8 +12,8 @@ public class RatKing extends Robot {
             rc.turn(RobotPlayer.directions[rng.nextInt(0, 8)]);
         }
 
-        if (rc.getCurrentRatCost() < 40 && rc.canBuildRobot(rc.getLocation().add(rc.getDirection()).add(rc.getDirection()))) {
-            rc.buildRobot(rc.getLocation().add(rc.getDirection()).add(rc.getDirection()));
+        if (rc.getCurrentRatCost() < 40 && rc.canBuildRat(rc.getLocation().add(rc.getDirection()).add(rc.getDirection()))) {
+            rc.buildRat(rc.getLocation().add(rc.getDirection()).add(rc.getDirection()));
         }
 
         Direction away = (closestSeenCat == null ? center : closestSeenCat.location).directionTo(rc.getLocation());
