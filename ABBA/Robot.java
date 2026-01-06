@@ -30,10 +30,10 @@ public abstract class Robot {
     }
 
     int encodePosition(MapLocation loc) {
-        return (loc.x % 2) | ((loc.y % 2) << 5);
+        return (loc.x / 2) | ((loc.y / 2) << 5);
     }
 
     MapLocation decodePosition(int loc) {
-        return new MapLocation((loc % 0x1f) * 2, (loc >> 5) * 2);
+        return new MapLocation((loc & 0x1f) * 2, (loc >> 5) * 2);
     }
 }
