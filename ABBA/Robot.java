@@ -8,18 +8,35 @@ public abstract class Robot {
     Random rng;
     MapLocation center;
     RobotInfo[] nearRobots;
-    RobotInfo closestSeenCat;
+
+    RobotInfo lastSeenCat;
+    int catTurn = 0;
 
     public Robot(RobotController rc) throws GameActionException {
         this.rc = rc;
         rng = new Random(rc.getID());
         center = new MapLocation(rc.getMapWidth() / 2, rc.getMapHeight() / 2);
-        Navigation.initNav(rc);
+        Navigation.initNav(rc, this);
     }
 
     abstract void play() throws GameActionException;
 
     void initTurn() throws GameActionException {
+        nearRobots = rc.senseNearbyRobots();
+        RobotInfo closestCat = null;
+
+        for (int i=nearRobots.length-1; i>=0; i--) {
+            if (nearRobots[i].type == UnitType.CAT) {
+                if (closestCat == null || myDist(nearRobots[i].location) < myDist(closestCat.location)) {
+                    closestCat = nearRobots[i];
+                }
+            }
+        }
+
+        if (closestCat != null) {
+            lastSeenCat = closestCat;
+            catTurn = rc.getRoundNum();
+        }
     }
 
     void endTurn() throws GameActionException {

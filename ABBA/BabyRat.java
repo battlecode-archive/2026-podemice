@@ -5,33 +5,39 @@ import org.apache.commons.collections.MapUtils;
 
 public class BabyRat extends Robot {
     MapLocation lastRatKingSeen;
+    MapLocation randomTarget;
     MapInfo[] nearMapInfo;
-    MapLocation closestCheese;
+    MapLocation closestCheese, lastCheeseSeen;
 
     Direction[] toCenter = {null, null, null, null, null};
 
     public BabyRat(RobotController rc) throws GameActionException {
         super(rc);
         lastRatKingSeen = rc.getLocation().subtract(rc.getDirection()).subtract(rc.getDirection());
+        randomTarget = randomPoint();
+    }
+
+    MapLocation randomPoint() {
+        return new MapLocation(rng.nextInt(0, rc.getMapWidth()), rng.nextInt(0, rc.getMapHeight()));
     }
 
     void play() throws GameActionException {
         Direction moveDir;
         MapLocation roundTarget;
-        if (rc.getRawCheese() > 10) {
+        if (rc.getRawCheese() > (rc.getMapWidth() + rc.getMapHeight()) / 4) {
             roundTarget = lastRatKingSeen;
-        } else if (closestCheese != null) {
-            roundTarget = closestCheese;
+        } else if (lastCheeseSeen != null) {
+            roundTarget = lastCheeseSeen;
         } else {
-            roundTarget = rc.getLocation().add(rc.getDirection());
+            roundTarget = randomTarget;
         }
 
         moveDir = Navigation.navigate(roundTarget);
         if (rc.onTheMap(roundTarget)) rc.setIndicatorDot(roundTarget, 255, 255, 255);
-        rc.setIndicatorString("" + moveDir);
 
         if (closestCheese != null && rc.canPickUpCheese(closestCheese)) {
             rc.pickUpCheese(closestCheese);
+            lastCheeseSeen = null;
         }
 
         if (rc.getRawCheese() > 0 && rc.canTransferCheese(rc.getLocation().add(rc.getDirection()), rc.getRawCheese())) {
@@ -45,14 +51,14 @@ public class BabyRat extends Robot {
         if (rc.canMove(moveDir)) {
             rc.move(moveDir);
         }
-
-        if (rc.canTurn() && rng.nextInt(0, 4) == 0) {
-            rc.turn(toCenter[rng.nextInt(0, 5)]);
-        }
     }
 
     void initTurn() throws GameActionException {
-        lastRatKingSeen = decodePosition(rc.readSharedArray(0));
+        super.initTurn();
+
+        MapLocation ratKing = decodePosition(rc.readSharedArray(0));
+        if (ratKing.distanceSquaredTo(lastRatKingSeen) >= 16)
+            lastRatKingSeen = ratKing;
 
         toCenter[2] = rc.getLocation().directionTo(center);
         toCenter[0] = toCenter[2].rotateLeft().rotateLeft();
@@ -62,7 +68,6 @@ public class BabyRat extends Robot {
 
         nearMapInfo = rc.senseNearbyMapInfos();
         closestCheese = null;
-
         for (int i=nearMapInfo.length-1; i>=0; i--) {
             if (nearMapInfo[i].getCheeseAmount() > 0) {
                 if (closestCheese == null ||
@@ -70,6 +75,17 @@ public class BabyRat extends Robot {
                     closestCheese = nearMapInfo[i].getMapLocation();
                 }
             }
+        }
+
+        if (closestCheese != null &&
+                (lastCheeseSeen == null || myDist(lastCheeseSeen) > myDist(closestCheese))) {
+            lastCheeseSeen = closestCheese;
+        }
+    }
+
+    void endTurn() throws GameActionException {
+        if (randomTarget == null || rc.getLocation().distanceSquaredTo(randomTarget) <= 4) {
+            randomTarget = randomPoint();
         }
     }
 }

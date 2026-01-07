@@ -14,7 +14,7 @@ public class Squeaker extends Robot {
 
     public Squeaker(RobotController rc) throws GameActionException {
         super(rc);
-        Navigation.initNav(rc);
+        Navigation.initNav(rc, this);
         lastRatKingSeen = rc.getLocation().subtract(rc.getDirection()).subtract(rc.getDirection());
         center = new MapLocation(rc.getMapWidth() / 2, rc.getMapHeight() / 2);
         turnsAlive = 0;
