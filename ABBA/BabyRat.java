@@ -6,7 +6,6 @@ import org.apache.commons.collections.MapUtils;
 public class BabyRat extends Robot {
     MapLocation lastRatKingSeen;
     MapLocation randomTarget;
-    MapInfo[] nearMapInfo;
     MapLocation closestCheese, lastCheeseSeen;
 
     Direction[] toCenter = {null, null, null, null, null};
@@ -15,10 +14,6 @@ public class BabyRat extends Robot {
         super(rc);
         lastRatKingSeen = rc.getLocation().subtract(rc.getDirection()).subtract(rc.getDirection());
         randomTarget = randomPoint();
-    }
-
-    MapLocation randomPoint() {
-        return new MapLocation(rng.nextInt(0, rc.getMapWidth()), rng.nextInt(0, rc.getMapHeight()));
     }
 
     void play() throws GameActionException {
@@ -87,5 +82,7 @@ public class BabyRat extends Robot {
         if (randomTarget == null || rc.getLocation().distanceSquaredTo(randomTarget) <= 4) {
             randomTarget = randomPoint();
         }
+
+        super.endTurn();
     }
 }

@@ -147,49 +147,46 @@ public class Navigation {
 
             if (dirStack.size == 0) {
                 rc.setIndicatorString(dirStack.size + " " + brokenWall);
-                Direction dir = brokenWall <= 0 ? rc.getLocation().directionTo(target) : rc.getDirection();
+                Direction dir = rc.getLocation().directionTo(target);
 
-                if (brokenWall <= 0) {
-                    if (canMoveGood(dir)) {
-                        return dir;
-                    }
-                    Direction dirL = dir.rotateLeft();
-                    if (canMoveGood(dirL)) {
-                        return dirL;
-                    }
-                    Direction dirR = dir.rotateRight();
-                    if (canMoveGood(dirR)) {
-                        return dirR;
-                    }
-                } else dir = turn(dir, 1-wallHugDir);
+                if (canMoveGood(dir)) {
+                    return dir;
+                }
+                Direction dirL = dir.rotateLeft();
+                if (canMoveGood(dirL)) {
+                    return dirL;
+                }
+                Direction dirR = dir.rotateRight();
+                if (canMoveGood(dirR)) {
+                    return dirR;
+                }
 
+                currentTurnDir = getTurnDir(rc.getLocation().directionTo(target));
                 Direction startDir = dir;
 
                 // obstacle encountered, rotate and add new dirs to stack
                 while (!canMoveGood(dir) && dirStack.size < 8) {
-//                    if (!rc.onTheMap(rc.getLocation().add(dir))) {
-//                        currentTurnDir ^= 1;
-//                        dirStack.clear();
-//                        return null; // do not move
-//                    }
+                    if (!rc.onTheMap(rc.getLocation().add(dir))) {
+                        currentTurnDir ^= 1;
+                        dirStack.clear();
+                        return null; // do not move
+                    }
                     if (rc.onTheMap(rc.getLocation().add(dir))) rc.setIndicatorDot(rc.getLocation().add(dir), 0, 255, 0);
 
-                    if (canSenseDirection(dir)) {
-                        dirStack.push(dir);
-                    }
+                    dirStack.push(dir);
                     dir = turn(dir);
-                    if (startDir.equals(dir)) break;
+//                    if (startDir.equals(dir)) break;
 
                     rc.setIndicatorString("sensing" + rc.canTurn());
                     if (!canSenseDirection(dir)) {
                         System.out.println(dir);
                         if (rc.onTheMap(rc.getLocation().add(dir))) rc.setIndicatorDot(rc.getLocation().add(dir), 255, 0, 0);
                         if (rc.canTurn())
-                            rc.turn(turn(turn(turn(rc.getDirection(), wallHugDir), wallHugDir), wallHugDir));
+                            rc.turn(turn(dir, currentTurnDir));
                     }
                 }
                 if (dirStack.size != 8 && canSenseDirection(dir)) {
-                    if (rc.canTurn() && brokenWall <= 0) rc.turn(turn(dir, currentTurnDir));
+//                    if (rc.canTurn() && brokenWall <= 0) rc.turn(turn(dir, currentTurnDir));
                     return dir;
                 }
             }
@@ -329,11 +326,12 @@ public class Navigation {
          * @throws GameActionException
          */
         static boolean canMoveGood(Direction dir) throws GameActionException {
-            if (oldBugNavPos != null && oldBugNavPos.equals(rc.getLocation().add(dir))
-                    && stuckCnt < 5) // might need to return down alley
-                return false;
+            if (!canSenseDirection(dir)) {
+                MapLocation dest = rc.getLocation().add(dir);
+                return r.directTiles[dest.x][dest.y] == 1; // known passable
+            }
 
-            if (!canSenseDirection(dir) || !rc.canMove(dir)) {
+            if (!rc.canMove(dir)) {
                 return false;
             }
 
@@ -347,7 +345,8 @@ public class Navigation {
             if (rc.canSenseLocation(newLoc)) {
                 return rc.sensePassability(newLoc);
             }
-            return false;
+
+            return r.directTiles[newLoc.x][newLoc.y] == 1;
         }
     }
 }
