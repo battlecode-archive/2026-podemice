@@ -123,15 +123,19 @@ public class RatKing extends Robot {
                 toWrite[arrIndex] |= 1 << (mapIndex % 10);
                 updateCounts--;
                 mapIndex = updateIndices[updateCounts];
-                // then update dirty bit
+                dirty |= 1 << (arrIndex);
             } else {
                 idx++;
             }
         }
-        for (int i = 0; i < toWrite.length; ++i) {
-            if (toWrite[i] != 0) {
-
+        if (dirty > 0) {
+            for (int i = 0; i < toWrite.length; ++i) {
+                if (toWrite[i] != 0) {
+                    rc.writeSharedArray(44 + i, toWrite[i]);
+                }
             }
+            rc.writeSharedArray(42, dirty & 0x3FF);
+            rc.writeSharedArray(43, (dirty >> 10 & 0x3FF));
         }
     }
 }
