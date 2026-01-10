@@ -18,7 +18,6 @@ public class BabyRat extends Robot {
 
     void play() throws GameActionException {
         Direction moveDir;
-        MapLocation roundTarget;
         if (rc.getRawCheese() > (rc.getMapWidth() + rc.getMapHeight()) / 4) {
             roundTarget = lastRatKingSeen;
         } else if (lastCheeseSeen != null) {
@@ -28,12 +27,12 @@ public class BabyRat extends Robot {
         }
 
         moveDir = Navigation.navigate(roundTarget);
-        if (rc.onTheMap(roundTarget)) rc.setIndicatorDot(roundTarget, 255, 255, 255);
+        if (rc.onTheMap(roundTarget)) rc.setIndicatorDot(roundTarget, 0, 255, 255);
 
         if (closestCheese != null && rc.canPickUpCheese(closestCheese)) {
             rc.pickUpCheese(closestCheese);
             lastCheeseSeen = null;
-        }
+        } else if (rc.getLocation().equals(lastCheeseSeen)) lastCheeseSeen = null;
 
         if (rc.getRawCheese() > 0 && rc.canTransferCheese(rc.getLocation().add(rc.getDirection()), rc.getRawCheese())) {
             rc.transferCheese(rc.getLocation().add(rc.getDirection()), rc.getRawCheese());
@@ -43,9 +42,7 @@ public class BabyRat extends Robot {
             rc.turn(moveDir);
         }
 
-        if (rc.canMove(moveDir)) {
-            rc.move(moveDir);
-        }
+        MovementManager.move(moveDir);
     }
 
     void initTurn() throws GameActionException {

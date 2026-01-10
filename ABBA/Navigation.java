@@ -4,12 +4,14 @@ import battlecode.common.*;
 public class Navigation {
     static Robot r;
     static RobotController rc;
-    static MapLocation lastTarget = null, lastPosition = null, lastBugNavPos = null;
+    static MapLocation lastTarget = null, lastPosition = null,
+            lastBugNavPos = null, lastLastBugNavPos = null;
     static MapLocation target;
     static Direction lastDir = null;
 
     static int turnsSinceProgress = 0, stuckCnt;
     static int minDistToTarget;
+
 
     static void initNav(RobotController rc, Robot r) {
         Navigation.rc = rc;
@@ -34,7 +36,7 @@ public class Navigation {
             lastDir = rc.getLocation().directionTo(target);
             lastPosition = rc.getLocation();
 
-            if (minDistToTarget > rc.getLocation().distanceSquaredTo(target)) {
+            if (minDistToTarget > rc.getLocation().distanceSquaredTo(target) - 2) {
                 minDistToTarget = rc.getLocation().distanceSquaredTo(target);
                 turnsSinceProgress = 0;
             }
@@ -97,11 +99,8 @@ public class Navigation {
     static class BugNav {
         static DirectionStack dirStack = new DirectionStack();
         static MapLocation prevTarget = null; // previous target
-        static int currentTurnDir = (Math.random() > 0.5 ? 1 : 0);
-        static int wallHugDir = 0;
-        static int brokenWall = 0;
-        static MapLocation oldBugNavPos = null;
-        static final int MAX_DEPTH = 20;
+        static int currentTurnDir = 0;
+        static final int MAX_DEPTH = 15;
         static final int BYTECODE_CUTOFF = 6000;
 
         static Direction turn(Direction dir) {
@@ -112,81 +111,51 @@ public class Navigation {
             return turnDir == 0 ? dir.rotateLeft() : dir.rotateRight();
         }
 
-        static boolean canSenseDirection(Direction dir) {
-            return rc.canSenseLocation(rc.getLocation().add(dir));
-        }
-
         static Direction getMoveDir() throws GameActionException {
             // different target? ==> previous data does not help!
             if (prevTarget == null || target.distanceSquaredTo(prevTarget) > 0) {
                 resetPathfinding();
-                currentTurnDir = getTurnDir(rc.getLocation().directionTo(target));
             }
             prevTarget = target;
             if (lastBugNavPos == rc.getLocation()) {
                 stuckCnt++;
+            } else {
+                lastLastBugNavPos = lastBugNavPos;
+                lastBugNavPos = rc.getLocation();
             }
-
-            if (!rc.getLocation().equals(lastBugNavPos)) oldBugNavPos = lastBugNavPos;
-            lastBugNavPos = rc.getLocation();
-
-            int wallSensors = 0;
-            MapLocation right = rc.getLocation().add(rc.getDirection().rotateRight());
-            wallSensors += rc.onTheMap(right) && rc.sensePassability(right) ? 0 : 1;
-
-            MapLocation left = rc.getLocation().add(rc.getDirection().rotateLeft());
-            wallSensors += rc.onTheMap(left)  && rc.sensePassability(left) ? 0 : 2;
-
-            if (wallSensors == 1) {
-                wallHugDir = 0;
-                brokenWall = 5;
-            } else if (wallSensors == 2) {
-                wallHugDir = 1;
-                brokenWall = 5;
-            } else if (wallSensors == 0) brokenWall--;
-
             if (dirStack.size == 0) {
-                rc.setIndicatorString(dirStack.size + " " + brokenWall);
                 Direction dir = rc.getLocation().directionTo(target);
-
-                if (canMoveGood(dir)) {
+                if (canMoveOrFill(dir)) {
                     return dir;
                 }
+                currentTurnDir = getTurnDir(dir);
                 Direction dirL = dir.rotateLeft();
-                if (canMoveGood(dirL)) {
-                    return dirL;
-                }
                 Direction dirR = dir.rotateRight();
-                if (canMoveGood(dirR)) {
-                    return dirR;
-                }
 
-                currentTurnDir = getTurnDir(rc.getLocation().directionTo(target));
-                Direction startDir = dir;
+                MapLocation locL = rc.getLocation().add(dirL);
+                MapLocation locR = rc.getLocation().add(dirR);
+
+                if (currentTurnDir == 0) {
+                    if (canMoveOrFill(dirL) && !locL.equals(lastLastBugNavPos)) { return dirL; }
+                    if (canMoveOrFill(dirR) && !locR.equals(lastLastBugNavPos)) { return dirR; }
+                } else {
+                    if (canMoveOrFill(dirR) && !locR.equals(lastLastBugNavPos)) { return dirR; }
+                    if (canMoveOrFill(dirL) && !locL.equals(lastLastBugNavPos)) { return dirL; }
+                }
 
                 // obstacle encountered, rotate and add new dirs to stack
-                while (!canMoveGood(dir) && dirStack.size < 8) {
+                while (!canMoveOrFill(dir) && dirStack.size < 8) {
+                    rc.setIndicatorDot(rc.getLocation().add(dir), 255, 255, 0);
                     if (!rc.onTheMap(rc.getLocation().add(dir))) {
                         currentTurnDir ^= 1;
                         dirStack.clear();
                         return null; // do not move
                     }
-                    if (rc.onTheMap(rc.getLocation().add(dir))) rc.setIndicatorDot(rc.getLocation().add(dir), 0, 255, 0);
-
                     dirStack.push(dir);
                     dir = turn(dir);
-//                    if (startDir.equals(dir)) break;
-
-                    rc.setIndicatorString("sensing" + rc.canTurn());
-                    if (!canSenseDirection(dir)) {
-                        System.out.println(dir);
-                        if (rc.onTheMap(rc.getLocation().add(dir))) rc.setIndicatorDot(rc.getLocation().add(dir), 255, 0, 0);
-                        if (rc.canTurn())
-                            rc.turn(turn(dir, currentTurnDir));
-                    }
                 }
-                if (dirStack.size != 8 && canSenseDirection(dir)) {
-//                    if (rc.canTurn() && brokenWall <= 0) rc.turn(turn(dir, currentTurnDir));
+                rc.setIndicatorDot(rc.getLocation().add(dir), 255, 255, 0);
+                if (dirStack.size != 8) {
                     return dir;
                 }
             }
@@ -197,23 +166,23 @@ public class Navigation {
                 // x
                 // suppose you are at o, x is wall, and d is another duck, you are pathing left and bugging up rn
                 // and the duck moves away, you wanna take its spot
-                if (dirStack.size > 1 && canMoveGood(dirStack.top(2))) {
+                if (dirStack.size > 1 && canMoveOrFill(dirStack.top(2))) {
                     dirStack.pop(2);
                 }
-                while (dirStack.size > 0 && canMoveGood(dirStack.top())) {
+                while (dirStack.size > 0 && canMoveOrFill(dirStack.top())) {
                     dirStack.pop();
                 }
                 if (dirStack.size == 0) {
                     Direction dir = rc.getLocation().directionTo(target);
-                    if (canMoveGood(dir)) {
+                    if (canMoveOrFill(dir)) {
                         return dir;
                     }
                     Direction dirL = dir.rotateLeft();
-                    if (canMoveGood(dirL)) {
+                    if (canMoveOrFill(dirL)) {
                         return dirL;
                     }
                     Direction dirR = dir.rotateRight();
-                    if (canMoveGood(dirR)) {
+                    if (canMoveOrFill(dirR)) {
                         return dirR;
                     }
                     dirStack.push(dir);
@@ -221,7 +190,7 @@ public class Navigation {
                 // keep rotating and adding things to the stack
                 Direction curDir;
                 int stackSizeLimit = Math.min(DirectionStack.STACK_SIZE, dirStack.size + 8);
-                while (dirStack.size > 0 && !canMoveGood(curDir = turn(dirStack.top()))) {
+                while (dirStack.size > 0 && !canMoveOrFill(curDir = turn(dirStack.top()))) {
                     if (!rc.onTheMap(rc.getLocation().add(curDir))) {
                         currentTurnDir ^= 1;
                         dirStack.clear();
@@ -234,11 +203,10 @@ public class Navigation {
                     }
                 }
                 Direction moveDir = dirStack.size == 0 ? dirStack.dirs[0] : turn(dirStack.top());
-                if (canMoveGood(moveDir)) {
+                if (canMoveOrFill(moveDir)) {
                     return moveDir;
                 }
             }
-
             return null;
         }
 
@@ -284,8 +252,8 @@ public class Navigation {
                 now = now.add(moveDir);
                 ans++;
             }
-//            Debug.setIndicatorDot(Debug.PATHFINDING, now, turnDir == 0? 255 : 0, 0, turnDir == 0? 0 : 255);
-            return ans + distance(now, target);
+//            Robot.rc.setIndicatorDot(now, turnDir == 0? 255 : 0, 0, turnDir == 0? 0 : 255);
+            return ans + Util.distance(now, target);
         }
 
         static int getTurnDir(Direction dir) throws GameActionException {
@@ -306,11 +274,6 @@ public class Navigation {
             }
         }
 
-        // येह बाहुत बाहुत चहा
-        public static int distance(MapLocation A, MapLocation B) {
-            return Math.max(Math.abs(A.x - B.x), Math.abs(A.y - B.y));
-        }
-
         // clear some of the previous data
         static void resetPathfinding() {
             dirStack.clear();
@@ -318,24 +281,73 @@ public class Navigation {
             lastBugNavPos = null;
         }
 
-
-        /**
-         * Tämä toiminto selvittää, voimmeko liikkua tiettyyn suuntaan hyvällä tavalla.
-         * @param dir
-         * @return To prawda czy fałsz
-         * @throws GameActionException
-         */
-        static boolean canMoveGood(Direction dir) throws GameActionException {
-            if (!canSenseDirection(dir)) {
-                MapLocation dest = rc.getLocation().add(dir);
-                return r.directTiles[dest.x][dest.y] == 1; // known passable
+        static boolean canMoveOrFill(Direction dir) throws GameActionException {
+            MapLocation loc = rc.getLocation().add(dir);
+            if (rc.canMove(dir)) {
+                // TODO: Implement once caching nearby allies
+//                // it is not ok to move onto a tile to block a teammate's movement
+//                for (int i = Cache.nearbyFriends.length; --i >= 0;) {
+//                    RobotInfo ally = Cache.nearbyFriends[i];
+//                    if (!ally.location.isAdjacentTo(loc))
+//                        continue;
+//                    boolean ok = false;
+//                    for (Direction d: Robot.directions) {
+//                        MapLocation a = ally.location.add(d);
+//                        if (rc.canSenseLocation(a) && rc.sensePassability(a) && (rc.senseRobotAtLocation(a) == null || a.equals(rc.getLocation())) && !loc.equals(a)) {
+//                            ok = true;
+//                            break;
+//                        }
+//                    }
+//                    if (!ok) {
+//                        Debug.setIndicatorDot(Debug.MICRO, rc.getLocation().add(dir), 255, 0, 0);
+//                        return false;
+//                    }
+//                }
+                return true;
             }
 
-            if (!rc.canMove(dir)) {
+            if (!rc.onTheMap(loc)) return false;
+
+            if (!rc.canSenseLocation(loc))
+                return Robot.directTiles[loc.x][loc.y] != -1;
+                // naively assume we can pass until we're shown we can't
+
+            MapInfo info = rc.senseMapInfo(loc);
+            if (info.isDirt()) {
+                if (rc.canMove(dir.rotateLeft()) || rc.canMove(dir.rotateRight()))
+                    return false;
+                if (rc.getRawCheese() < GameConstants.DIG_DIRT_CHEESE_COST)
+                    return false;
+                int wall_cnt = 0;
+                boolean lastWall = false;
+                for (Direction d : Robot.directions) {
+                    // technically this doesn't wrap around... future TODO
+                    MapLocation adjLoc = loc.add(d);
+                    if (!rc.canSenseLocation(adjLoc) || rc.senseMapInfo(adjLoc).isWall()) {
+                        if (!lastWall) {
+                            wall_cnt++;
+                        }
+                    } else {
+                        lastWall = false;
+                    }
+                }
+                // We must be allowed to remove water if it is adjacent to two non-connected walls
+                if (wall_cnt > 1)
+                    return true;
+                MapLocation N = loc.add(Direction.NORTH);
+                MapLocation E = loc.add(Direction.EAST);
+                MapLocation S = loc.add(Direction.SOUTH);
+                MapLocation W = loc.add(Direction.WEST);
+                boolean canN = rc.canSenseLocation(N) && rc.sensePassability(N);
+                boolean canE = rc.canSenseLocation(E) && rc.sensePassability(E);
+                boolean canS = rc.canSenseLocation(S) && rc.sensePassability(S);
+                boolean canW = rc.canSenseLocation(W) && rc.sensePassability(W);
+                // we must be allowed to remove water
+                if (!canN && !canS) return true;
+                if (!canE && !canW) return true;
                 return false;
             }
-
-            return true;
+            return false;
         }
 
         static boolean canPass(MapLocation loc, Direction targetDir) throws GameActionException {
@@ -344,9 +356,254 @@ public class Navigation {
                 return false;
             if (rc.canSenseLocation(newLoc)) {
                 return rc.sensePassability(newLoc);
+            } else {
+                // since this is used only in simulation,
+                // have the simulation be naively optimistic
+                return Robot.directTiles[loc.x][loc.y] >= 0;
+            }
+        }
+    }
+
+    static class BellmanFordNavigator {
+        static final int MAX_BF_STEPS = 7;
+
+        static long[] passable = new long[62];
+        static long[][] history = new long[MAX_BF_STEPS+1][62]; // what tiles are passable at what turns
+        static int startX, startY, endX;
+
+        // for a blurry 2x2 BF for longer distances
+        static long[] blurPassable = new long[32];
+        static long[][] blurHistory = new long[MAX_BF_STEPS+1][32];
+        static int[][] myRecord = new int[60][60], blobs = new int[30][30];
+        static int blurStartX, blurStartY, blurEndX;
+
+        static void setPassable(MapLocation loc, boolean val) {
+            int x = loc.x, y = loc.y;
+
+            long mask = 1L << (y+1);
+            passable[x+1] &= ~mask;
+            if (val) passable[x+1] |= mask;
+
+            int posNeg = (val ? 1 : -1);
+            blobs[x / 2][y / 2] += posNeg - myRecord[x][y];
+            myRecord[x][y] = posNeg;
+
+            mask = 1L << (y/2+1);
+            blurPassable[x/2+1] &= ~mask;
+            if (blobs[x / 2][y / 2] > 0) {
+                blurPassable[x/2+1] |= mask;
+            }
+        }
+
+        static void reset(MapLocation start, MapLocation end) {
+            if (start == null || end == null) return;
+
+            startX = start.x+1; startY = start.y+1;
+            for (int i=MAX_BF_STEPS; i>=0; i--) history[i][startX] = 0;
+
+            endX = end.x+1;
+            history[0][endX] = 1L << (end.y+1);
+
+            if (endX - MAX_BF_STEPS - 1 >= 0)
+                history[MAX_BF_STEPS][endX - MAX_BF_STEPS - 1] = 0;
+            if (endX + MAX_BF_STEPS + 1 < 62)
+                history[MAX_BF_STEPS][endX + MAX_BF_STEPS + 1] = 0;
+        }
+
+        static void resetBlur(MapLocation start, MapLocation end) {
+            if (start == null || end == null) return;
+
+            blurStartX = start.x/2+1; blurStartY = start.y/2+1;
+            for (int i=MAX_BF_STEPS; i>=0; i--) blurHistory[i][blurStartX] = 0;
+
+            blurEndX = end.x/2+1;
+            blurHistory[0][blurEndX] = 1L << (end.y/2+1);
+
+            if (blurEndX - MAX_BF_STEPS - 1 >= 0)
+                blurHistory[MAX_BF_STEPS][blurEndX - MAX_BF_STEPS - 1] = 0;
+            if (blurEndX + MAX_BF_STEPS + 1 < 32)
+                blurHistory[MAX_BF_STEPS][blurEndX + MAX_BF_STEPS + 1] = 0;
+        }
+
+        static void updateFromPrev(int turn) {
+            int ub = Math.min(endX+turn, rc.getMapWidth()-1), lb = Math.max(endX-turn, 1);
+
+            history[turn-1][ub  ] = 0;
+            history[turn-1][ub+1] = 0;
+            history[turn-1][lb  ] = 0;
+            history[turn-1][lb-1] = 0;
+
+            for (int i=ub; i>=lb; i--) {
+                history[turn][i] = (history[turn-1][i] | history[turn-1][i+1] | history[turn-1][i-1]);
+                history[turn][i] |= ((history[turn][i] << 1) | (history[turn][i] >> 1));
+                history[turn][i] &= passable[i];
+            }
+        }
+
+        static void updateFromPrevBlur(int turn) {
+            int ub = Math.min(blurEndX+turn, (rc.getMapWidth()+1)/2-1), lb = Math.max(blurEndX-turn, 1);
+
+            blurHistory[turn-1][ub  ] = 0;
+            blurHistory[turn-1][ub+1] = 0;
+            blurHistory[turn-1][lb  ] = 0;
+            blurHistory[turn-1][lb-1] = 0;
+
+            for (int i=ub; i>=lb; i--) {
+                blurHistory[turn][i] = (blurHistory[turn-1][i] | blurHistory[turn-1][i+1] | blurHistory[turn-1][i-1]) & blurPassable[i];
+                blurHistory[turn][i] |= ((blurHistory[turn][i] << 1) | (blurHistory[turn][i] >> 1)) & blurPassable[i];
+            }
+        }
+
+        static void drawHistory(int turn) throws GameActionException {
+            for (int i=rc.getMapWidth(); i>0; i--) {
+                if (history[turn][i] == 0) continue;
+
+                long val = history[turn][i];
+                int j = 0;
+                while ((val >>= 1) > 0) {
+                    if (val % 2 == 1) {
+                        rc.setIndicatorDot(new MapLocation(i-1, j), 128, 128, 255);
+                    }
+
+                    j++;
+                }
+            }
+        }
+
+        static void drawBlurHistory(int turn) throws GameActionException {
+            for (int i=(rc.getMapWidth()+1)/2; i>0; i--) {
+                if (blurHistory[turn][i] == 0) continue;
+
+                long val = blurHistory[turn][i];
+                int j = 0;
+                while ((val >>= 1) > 0) {
+                    if (val % 2 == 1) {
+                        rc.setIndicatorDot(new MapLocation(2*(i-1), 2*j), 128, 128, 255);
+                    }
+
+                    j++;
+                }
+            }
+        }
+
+        static Direction reconstructLastMove(boolean blurry) {
+            long[][] hist;
+            int x, y;
+            MapLocation loc;
+            Direction[] dirs;
+
+            if (blurry) {
+                x = blurStartX;
+                y = blurStartY;
+                loc = new MapLocation(blurStartX, blurStartY);
+                hist = blurHistory;
+                dirs = Constants.directionsPreferOrth;
+            } else {
+                x = startX;
+                y = startY;
+                loc = new MapLocation(startX, startY);
+                hist = history;
+                dirs = Constants.directionsPreferDiag;
             }
 
-            return r.directTiles[newLoc.x][newLoc.y] == 1;
+            if ((hist[MAX_BF_STEPS][x] & (1L << y)) == 0) return null;
+
+            int turn = 0;
+            while ((hist[turn][x] & (1L << y)) == 0) turn++;
+            str = "" + turn;
+
+            for (int i=7; i>=0; i--) {
+                MapLocation newLoc = loc.add(dirs[i]);
+                if ((hist[turn-1][newLoc.x] & (1L << (newLoc.y))) != 0)
+                    return blurry
+                            ? blurReconstructionHelper(Robot.rc.getLocation(),
+                                    new MapLocation((newLoc.x-1)*2, (newLoc.y-1)*2))
+                            : Constants.directionsPreferDiag[i];
+            }
+
+            return null;
+        }
+
+        static String str;
+        /**
+         * Helps with exact pathing using blurry BF
+         *
+         * start: exact location of rat
+         * end: desired direction gridded to mod2 = 0
+         */
+        static Direction blurReconstructionHelper(MapLocation start, MapLocation end) {
+            MapLocation gridStart = new MapLocation(start.x / 2 * 2, start.y / 2 * 2);
+            int sx = start.x % 2, sy = start.y % 2;
+
+            Robot.rc.setIndicatorString(str + " " + gridStart.directionTo(end) + " " + start + " " + end + " " + gridStart);
+            switch (gridStart.directionTo(end)) {
+                case NORTH -> {
+                    if ((passable[(start.x+1)] >> ((start.y+1)+1)) % 2 != 0) {
+                        return Direction.NORTH;
+                    } else return sx == 0 ? Direction.NORTHEAST : Direction.NORTHWEST;
+                }
+                case EAST -> {
+                    if ((passable[(start.x+1)+1] >> (start.y+1)) % 2 != 0) {
+                        return Direction.EAST;
+                    } else return sy == 0 ? Direction.NORTHEAST : Direction.SOUTHEAST;
+                }
+                case SOUTH -> {
+                    if ((passable[(start.x+1)] >> ((start.y+1)-1)) % 2 != 0) {
+                        return Direction.SOUTH;
+                    } else return sx == 0 ? Direction.SOUTHEAST : Direction.SOUTHWEST;
+                }
+                case WEST -> {
+                    if ((passable[(start.x+1)-1] >> (start.y+1)) % 2 != 0) {
+                        return Direction.WEST;
+                    } else return sy == 0 ? Direction.NORTHWEST : Direction.SOUTHWEST;
+                }
+                case NORTHEAST -> {
+                    MapLocation loc = (sx == 1 && sy == 1) ? start : gridStart.add(Direction.CENTER);
+                    if ((passable[(loc.x+1)+1] >> ((loc.y+1)+1)) % 2 == 0) { // can't go directly
+                        if ((blurPassable[(loc.x/2+1)+1] >> (loc.y/2+1)) == 1)
+                            return blurReconstructionHelper(start, gridStart.add(Direction.EAST).add(Direction.EAST));
+                        else
+                            return blurReconstructionHelper(start, gridStart.add(Direction.NORTH).add(Direction.NORTH));
+                    } else {
+                        return Robot.rc.getLocation().directionTo(loc.add(Direction.NORTHEAST));
+                    }
+                }
+                case SOUTHEAST -> {
+                    MapLocation loc = (sx == 1 && sy == 0) ? start : gridStart.add(Direction.NORTH);
+                    if ((passable[(loc.x+1)+1] >> ((loc.y+1)-1)) % 2 == 0) { // can't go directly
+                        if ((blurPassable[(loc.x/2+1)+1] >> (loc.y/2+1)) == 1)
+                            return blurReconstructionHelper(start, gridStart.add(Direction.EAST).add(Direction.EAST));
+                        else
+                            return blurReconstructionHelper(start, gridStart.add(Direction.SOUTH).add(Direction.SOUTH));
+                    } else {
+                        return Robot.rc.getLocation().directionTo(loc.add(Direction.SOUTHEAST));
+                    }
+                }
+                case SOUTHWEST -> {
+                    MapLocation loc = (sx == 0 && sy == 0) ? start : gridStart.add(Direction.NORTHEAST);
+                    if ((passable[(loc.x+1)-1] >> ((loc.y+1)-1)) % 2 == 0) { // can't go directly
+                        if ((blurPassable[(loc.x/2+1)-1] >> (loc.y/2+1)) == 1)
+                            return blurReconstructionHelper(start, gridStart.add(Direction.WEST).add(Direction.WEST));
+                        else
+                            return blurReconstructionHelper(start, gridStart.add(Direction.SOUTH).add(Direction.SOUTH));
+                    } else {
+                        return Robot.rc.getLocation().directionTo(loc.add(Direction.SOUTHWEST));
+                    }
+                }
+                case NORTHWEST -> {
+                    MapLocation loc = (sx == 0 && sy == 1) ? start : gridStart.add(Direction.EAST);
+                    if ((passable[(loc.x+1)-1] >> ((loc.y+1)+1)) % 2 == 0) { // can't go directly
+                        if ((blurPassable[(loc.x/2+1)-1] >> (loc.y/2+1)) == 1)
+                            return blurReconstructionHelper(start, gridStart.add(Direction.WEST).add(Direction.WEST));
+                        else
+                            return blurReconstructionHelper(start, gridStart.add(Direction.NORTH).add(Direction.NORTH));
+                    } else {
+                        return Robot.rc.getLocation().directionTo(loc.add(Direction.NORTHWEST));
+                    }
+                }
+            }
+
+            return null;
         }
     }
 }
