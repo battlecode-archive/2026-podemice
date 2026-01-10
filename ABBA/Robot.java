@@ -78,61 +78,6 @@ public abstract class Robot {
         while (directTiles[randPt.x][randPt.y] == 0) {
             randPt = randomPoint();
         }
-
-//        getLineOriginatingFrom(randPt);
-//        if (linePoint1 != null) {
-//            while (!linePoint1.equals(linePoint2)) {
-//                rc.setIndicatorDot(linePoint1, 255, 255, 0);
-//                linePoint1 = linePoint1.add(linePoint1.directionTo(linePoint2));
-//            } rc.setIndicatorDot(linePoint1, 255, 255, 0);
-//        }
-
-        // bytecode overflow, certainly, but good visualization
-//        int h = rc.getMapHeight();
-//        for (int x=0; x<rc.getMapWidth(); x++) {
-//            for (int y=0; y<h; y++) {
-//                if (directTiles[x][y] != 0)
-//                    rc.setIndicatorDot(new MapLocation(x, y),
-//                        directTiles[x][y] ==  1 ? 255 : 0,
-//                        directTiles[x][y] == -1 ? 255 : 0,
-//                        0
-//                    );
-//            }
-//        }
-
-//        Navigation.BellmanFordNavigator.reset(rc.getLocation(), roundTarget);
-
-//        int prev = Clock.getBytecodesLeft();
-//        for (int i=1; i<8; i++) {
-//            Navigation.BellmanFordNavigator.updateFromPrev(i);
-//        }
-//        int after = Clock.getBytecodesLeft();
-//        System.out.println("Bytecode use: " + (prev - after));
-//
-//        Navigation.BellmanFordNavigator.drawHistory(7);
-//
-//        Direction d = Navigation.BellmanFordNavigator.reconstructLastMove(false);
-//        if (d != null) {
-//            rc.setIndicatorDot(rc.getLocation().add(d), 255, 128, 128);
-//        }
-
-        Navigation.BellmanFordNavigator.resetBlur(rc.getLocation(), roundTarget);
-
-        int prev = Clock.getBytecodesLeft();
-        for (int i=1; i<8; i++) {
-            Navigation.BellmanFordNavigator.updateFromPrevBlur(i);
-        }
-        int after = Clock.getBytecodesLeft();
-        System.out.println("Bytecode use: " + (prev - after));
-
-        Navigation.BellmanFordNavigator.drawBlurHistory(7);
-
-        Direction d = Navigation.BellmanFordNavigator.reconstructLastMove(true);
-        if (d != null) {
-            rc.setIndicatorDot(rc.getLocation().add(d), 255, 128, 128);
-        }
-
-
     }
 
     MapLocation linePoint1, linePoint2;
