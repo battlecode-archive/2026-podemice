@@ -1,19 +1,34 @@
 package ABBA;
 
 import battlecode.common.*;
+import battlecode.server.GameInfo;
+
 import java.util.Random;
 
 public abstract class Robot {
-    RobotController rc;
+    static RobotController rc;
+    static final Direction[] directions = {
+            Direction.NORTH,
+            Direction.NORTHEAST,
+            Direction.EAST,
+            Direction.SOUTHEAST,
+            Direction.SOUTH,
+            Direction.SOUTHWEST,
+            Direction.WEST,
+            Direction.NORTHWEST,
+    };
+
     Random rng;
     MapLocation center;
+
+    MapLocation roundTarget;
     RobotInfo[] nearRobots;
     MapInfo[] nearMapInfo;
 
     RobotInfo lastSeenCat;
     int catTurn = 0;
 
-    int[][] directTiles = new int[60][60], indirectTiles = new int[30][30];
+    static int[][] directTiles = new int[60][60], indirectTiles = new int[30][30];
 
     public Robot(RobotController rc) throws GameActionException {
         this.rc = rc;
@@ -27,6 +42,8 @@ public abstract class Robot {
     void initTurn() throws GameActionException {
         nearRobots = rc.senseNearbyRobots();
         RobotInfo closestCat = null;
+
+        MovementManager.update();
 
         for (int i=nearRobots.length-1; i>=0; i--) {
             if (nearRobots[i].type == UnitType.CAT) {
@@ -44,40 +61,23 @@ public abstract class Robot {
 
     void endTurn() throws GameActionException {
         nearMapInfo = rc.senseNearbyMapInfos();
+        int prevMI = Clock.getBytecodesLeft();
         for (int i=nearMapInfo.length-1; i>=0; i--) {
             MapInfo mi = nearMapInfo[i];
             MapLocation ml = mi.getMapLocation();
 
-            directTiles[ml.x][ml.y] = mi.isPassable() ? 1 : -1;
+            if ((mi.isPassable() ? 1 : -1) != directTiles[ml.x][ml.y]) {
+                directTiles[ml.x][ml.y] = mi.isPassable() ? 1 : -1;
+                Navigation.BellmanFordNavigator.setPassable(ml, mi.isPassable());
+            }
         }
+        int afterMI = Clock.getBytecodesLeft();
+        System.out.println("Bytecode use: " + (prevMI - afterMI));
 
         MapLocation randPt = randomPoint();
         while (directTiles[randPt.x][randPt.y] == 0) {
             randPt = randomPoint();
         }
-
-        getLineOriginatingFrom(randPt);
-//        if (linePoint1 != null) {
-//            while (!linePoint1.equals(linePoint2)) {
-//                rc.setIndicatorDot(linePoint1, 255, 255, 0);
-//                linePoint1 = linePoint1.add(linePoint1.directionTo(linePoint2));
-//            } rc.setIndicatorDot(linePoint1, 255, 255, 0);
-//        }
-
-        // bytecode overflow, certainly, but good visualization
-//        int h = rc.getMapHeight();
-//        for (int x=0; x<rc.getMapWidth(); x++) {
-//            for (int y=0; y<h; y++) {
-//                if (directTiles[x][y] != 0)
-//                    rc.setIndicatorDot(new MapLocation(x, y),
-//                        directTiles[x][y] ==  1 ? 255 : 0,
-//                        directTiles[x][y] == -1 ? 255 : 0,
-//                        0
-//                    );
-//            }
-//        }
-
-
     }
 
     MapLocation linePoint1, linePoint2;
