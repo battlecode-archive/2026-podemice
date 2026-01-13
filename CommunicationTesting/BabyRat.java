@@ -117,7 +117,15 @@ public class BabyRat extends Robot {
         while (updateCount > 0) {
             nextLocs = rc.readSharedArray(44 + toCheckWalls[updateCount]);
             idx = (lowestIndex + toCheckWalls[updateCount] * 10) % 10 / 10 * 10;
-            indirectTiles[indexToX(idx)][indexToY(idx)] = 
+            for (int i = 0; i < 10; i++) {
+                if (i >= modBase) {
+                    break;
+                }
+                if ((nextLocs & (1 << i)) == 1) {
+                    indirectTiles[indexToY(idx)][indexToX(idx)] = 1;
+                }
+                idx++;
+            }
             updateCount--;
         }
     }
