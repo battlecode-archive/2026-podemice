@@ -14,6 +14,9 @@ public abstract class Robot {
     int catTurn = 0;
 
     int indMaxWidth;
+    int lowestIndex;
+    int highestIndex;
+    int modBase;
 
     int[][] directTiles = new int[60][60], indirectTiles = new int[30][30];
 
@@ -23,6 +26,9 @@ public abstract class Robot {
         center = new MapLocation(rc.getMapWidth() / 2, rc.getMapHeight() / 2);
         Navigation.initNav(rc, this);
         indMaxWidth = Math.ceilDiv(rc.getMapWidth(), 2);
+        lowestIndex = 0;
+        highestIndex = 199;
+        modBase = locationToIndex(rc.getMapWidth() - 1, rc.getMapHeight() - 1);
     }
 
     abstract void play() throws GameActionException;
@@ -80,7 +86,18 @@ public abstract class Robot {
 //            }
 //        }
 
-
+        
+        lowestIndex = (highestIndex + 1) % modBase;
+        if (highestIndex + 200 >= modBase) {
+            int remainingSlots = 20 - Math.ceilDiv((modBase - lowestIndex), 10); // idk could be wrong 
+            if (remainingSlots > 0) {
+                highestIndex = remainingSlots * 10 - 1;
+            } else {
+                highestIndex = modBase - 1;
+            }
+        } else {
+            highestIndex += 200;
+        }
     }
 
     MapLocation linePoint1, linePoint2;
@@ -127,6 +144,14 @@ public abstract class Robot {
 
     MapLocation indexToLocation(int index) {
         return new MapLocation(index % indMaxWidth, index / indMaxWidth);
+    }
+
+    int indexToX(int index) {
+        return index % indMaxWidth;
+    }
+
+    int indexToY(int index) {
+        return index / indMaxWidth;
     }
 
     int locationToIndex(MapLocation loc) {

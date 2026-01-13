@@ -7,6 +7,7 @@ public class BabyRat extends Robot {
     MapLocation lastRatKingSeen;
     MapLocation randomTarget;
     MapInfo[] nearMapInfo;
+    int[] toCheckWalls;
     MapLocation closestCheese, lastCheeseSeen;
 
     Direction[] toCenter = {null, null, null, null, null};
@@ -15,6 +16,7 @@ public class BabyRat extends Robot {
         super(rc);
         lastRatKingSeen = rc.getLocation().subtract(rc.getDirection()).subtract(rc.getDirection());
         randomTarget = randomPoint();
+        toCheckWalls = new int[20];
     }
 
     MapLocation randomPoint() {
@@ -56,7 +58,9 @@ public class BabyRat extends Robot {
     void initTurn() throws GameActionException {
         super.initTurn();
 
-        MapLocation ratKing = decodePosition(rc.readSharedArray(0));
+        checkSharedUpdates();
+
+        MapLocation ratKing = decodePosition(rc.readSharedArray(2));
         if (ratKing.distanceSquaredTo(lastRatKingSeen) >= 16)
             lastRatKingSeen = ratKing;
 
@@ -86,6 +90,35 @@ public class BabyRat extends Robot {
     void endTurn() throws GameActionException {
         if (randomTarget == null || rc.getLocation().distanceSquaredTo(randomTarget) <= 4) {
             randomTarget = randomPoint();
+        }
+    }
+
+    void checkSharedUpdates() throws GameActionException {
+        int firstDirty = rc.readSharedArray(42);
+        int secondDirty = rc.readSharedArray(43);
+
+        int updateCount = 0;
+
+        if (firstDirty > 0 || secondDirty > 0) {
+            for (int i = 0; i < 10; i++) {
+                if ((firstDirty & (1 << i)) == 1) {
+                    toCheckWalls[updateCount] = i;
+                    updateCount++;
+                }
+                if ((secondDirty & (1 << i)) == 1) {
+                    toCheckWalls[updateCount] = 10 + i;
+                    updateCount++;
+                }
+            }
+        }
+
+        int nextLocs;
+        int idx = 0;
+        while (updateCount > 0) {
+            nextLocs = rc.readSharedArray(44 + toCheckWalls[updateCount]);
+            idx = (lowestIndex + toCheckWalls[updateCount] * 10) % 10 / 10 * 10;
+            indirectTiles[indexToX(idx)][indexToY(idx)] = 
+            updateCount--;
         }
     }
 }

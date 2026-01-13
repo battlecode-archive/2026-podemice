@@ -8,9 +8,6 @@ public class RatKing extends Robot {
     int updateCounts;
     int maxHeight;
     int maxWidth;
-    int lowestIndex;
-    int highestIndex;
-    int modBase;
 
     // in theory i think you can receive like 480 updates in a turn if there's 5 turns of squeaks perfectly in 
     // the sqrt16 distance from the rat king but uh idk lol, it's probably better to just set a smaller size
@@ -22,9 +19,6 @@ public class RatKing extends Robot {
         mines = new int[8];
         updateIndices = new int[480];
         updateCounts = 0;
-        lowestIndex = 0;
-        highestIndex = 199;
-        modBase = locationToIndex(rc.getMapWidth() - 1, rc.getMapHeight() - 1);
     }
 
     void play() throws GameActionException {
@@ -44,13 +38,10 @@ public class RatKing extends Robot {
 
     void initTurn() throws GameActionException {
         super.initTurn();
-
-        lowestIndex = (lowestIndex + 1) % modBase;
-
     }
 
     void endTurn() throws GameActionException {
-        rc.writeSharedArray(0, encodePosition(rc.getLocation()));
+        rc.writeSharedArray(2, encodePosition(rc.getLocation()));
     }
 
     // location should be a 12 bit integer (6 bits x followed by 6 bits y)
@@ -115,7 +106,8 @@ public class RatKing extends Robot {
         int arrIndex;
         while (idx < updateCounts) {
             mapIndex = updateIndices[idx];
-            if (mapIndex >= lowestIndex && mapIndex <= highestIndex) {
+            if ((highestIndex > lowestIndex) ? (mapIndex >= lowestIndex && mapIndex <= highestIndex) : 
+                    (mapIndex >= lowestIndex || mapIndex <= highestIndex)) {
                 arrIndex = (mapIndex - lowestIndex) / 10;
                 if (toWrite[arrIndex] == 0) {
                     toWrite[arrIndex] = rc.readSharedArray(44 + arrIndex);
