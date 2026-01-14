@@ -41,6 +41,32 @@ public class RatKing extends Robot {
 
     void initTurn() throws GameActionException {
         super.initTurn();
+
+        squeaks = rc.readSqueaks(-1);
+        int sqk = 0;
+        for (int i = 0; i < squeaks.length; i++) {
+            sqk = squeaks[i].getBytes();
+            switch ((sqk >> 27) & 7) {
+                case 4:
+                    updateKnownMines((sqk >> 12) & 0xFFF);
+                    break;
+                case 5:
+                    updateKnownWalls((sqk >> 12) & 0xFFF);
+                    break;
+                default:
+                    break;
+            }
+            switch ((sqk >> 24) & 7) {
+                case 4:
+                    updateKnownMines(sqk & 0xFFF);
+                    break;
+                case 5:
+                    updateKnownWalls(sqk & 0xFFF);
+                    break;
+                default:
+                    break;
+            }
+        }        
     }
 
     void endTurn() throws GameActionException {

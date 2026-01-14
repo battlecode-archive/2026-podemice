@@ -20,6 +20,7 @@ public abstract class Robot {
 
     int[][] directTiles = new int[60][60], indirectTiles = new int[30][30];
     int[] cheeseMines = new int[16];
+    Message[] squeaks;
 
     public Robot(RobotController rc) throws GameActionException {
         this.rc = rc;
