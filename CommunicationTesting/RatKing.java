@@ -4,6 +4,8 @@ import battlecode.common.*;
 
 public class RatKing extends Robot {
     int[] mines;
+    int[] mineOrder = {0, 1, 2, 3, 4, 5, 6, 7};
+    int dirtyRatKingsMines;
     int[] updateIndices;
     int updateCounts;
     int maxHeight;
@@ -17,6 +19,7 @@ public class RatKing extends Robot {
         maxHeight = rc.getMapHeight();
         maxWidth = rc.getMapWidth();
         mines = new int[8];
+        dirtyRatKingsMines = 0;
         updateIndices = new int[480];
         updateCounts = 0;
     }
@@ -44,41 +47,43 @@ public class RatKing extends Robot {
         rc.writeSharedArray(2, encodePosition(rc.getLocation()));
     }
 
-    // location should be a 12 bit integer (6 bits x followed by 6 bits y)
-
-    /* 
-    this is like, a lot of reads/writes so if we need to save bytecode this is a pretty easy place to cut
-    
-    i did it this way because i'm not sure if we can locally store each mine location's age (what if >1 rat king)
-    
-    if we end up with remaining space in the shared array, we can reduce the number of writes from 8 to 4 (i think) by
-    using another 3(?) slots to encode the ranking of the 8 cheese mine slots in terms of age
-
-    as a tangent concern, do we think replacing the oldest mine might have some drawbacks? is it LRU time??!?!?
-    */
-    void cheeseMineUpdateHandler(int location) throws GameActionException {
+    void updateKnownMines(int location) throws GameActionException {
         int newLoc = (location >> 7) << 5 | location & 0x3E;
         int length = 0;
-        for (int i = 4; i <= 11; i++) {
-            int nextMine = rc.readSharedArray(i);
-            if (nextMine == newLoc) {
+
+        while (length < 8) {
+            if (mines[length] == newLoc) {
                 return;
-            }
-            if (nextMine == 0) {
-                break;
-            } 
-            mines[length] = nextMine;
+            };
             length++;
         }
-
         if (length < 8) {
-            rc.writeSharedArray(4 + length, newLoc);
+            mines[length] = newLoc;
+            mineOrder[length] = length;
+            dirtyRatKingsMines |= 4 << (length - 1);
         } else {
-            for (int i = 4; i <= 10; i++) {
-                rc.writeSharedArray(i, mines[i - 3]);
+            int save = mineOrder[0];
+            for (int i = 0; i < 7; i++) {
+                mineOrder[i] = mineOrder[i + 1];
             }
-            rc.writeSharedArray(11, newLoc);
+            dirtyRatKingsMines |= 4 << (save);
+            mineOrder[7] = save;
+            mines[save] = newLoc;
         }
+    }
+
+    void updateSharedMines() throws GameActionException {
+        if (dirtyRatKingsMines > 0) {
+            rc.writeSharedArray(1, dirtyRatKingsMines);
+            for (int i = 0; i < 8; i++) {
+                if ((dirtyRatKingsMines & (4 << i)) == 1) {
+                    rc.writeSharedArray(4 + i, mines[4 + i]);
+                }
+            }
+        } else {
+            rc.writeSharedArray(1, 0);
+        }
+        dirtyRatKingsMines = 0;
     }
 
     void updateKnownWalls(int wallLocation) throws GameActionException {
@@ -128,6 +133,9 @@ public class RatKing extends Robot {
             }
             rc.writeSharedArray(42, dirty & 0x3FF);
             rc.writeSharedArray(43, (dirty >> 10 & 0x3FF));
+        } else {
+            rc.writeSharedArray(42, 0);
+            rc.writeSharedArray(43, 0);
         }
     }
 }

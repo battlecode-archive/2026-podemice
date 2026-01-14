@@ -8,6 +8,7 @@ public class BabyRat extends Robot {
     MapLocation randomTarget;
     MapInfo[] nearMapInfo;
     int[] toCheckWalls;
+    int knownMines;
     MapLocation closestCheese, lastCheeseSeen;
 
     Direction[] toCenter = {null, null, null, null, null};
@@ -17,6 +18,7 @@ public class BabyRat extends Robot {
         lastRatKingSeen = rc.getLocation().subtract(rc.getDirection()).subtract(rc.getDirection());
         randomTarget = randomPoint();
         toCheckWalls = new int[20];
+        knownMines = 0;
     }
 
     MapLocation randomPoint() {

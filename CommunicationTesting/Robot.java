@@ -19,6 +19,7 @@ public abstract class Robot {
     int modBase;
 
     int[][] directTiles = new int[60][60], indirectTiles = new int[30][30];
+    int[] cheeseMines = new int[16];
 
     public Robot(RobotController rc) throws GameActionException {
         this.rc = rc;
@@ -66,26 +67,6 @@ public abstract class Robot {
         }
 
         getLineOriginatingFrom(randPt);
-//        if (linePoint1 != null) {
-//            while (!linePoint1.equals(linePoint2)) {
-//                rc.setIndicatorDot(linePoint1, 255, 255, 0);
-//                linePoint1 = linePoint1.add(linePoint1.directionTo(linePoint2));
-//            } rc.setIndicatorDot(linePoint1, 255, 255, 0);
-//        }
-
-        // bytecode overflow, certainly, but good visualization
-//        int h = rc.getMapHeight();
-//        for (int x=0; x<rc.getMapWidth(); x++) {
-//            for (int y=0; y<h; y++) {
-//                if (directTiles[x][y] != 0)
-//                    rc.setIndicatorDot(new MapLocation(x, y),
-//                        directTiles[x][y] ==  1 ? 255 : 0,
-//                        directTiles[x][y] == -1 ? 255 : 0,
-//                        0
-//                    );
-//            }
-//        }
-
         
         lowestIndex = (highestIndex + 1) % modBase;
         if (highestIndex + 200 >= modBase) {
