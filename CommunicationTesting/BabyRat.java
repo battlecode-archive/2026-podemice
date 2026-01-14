@@ -96,6 +96,7 @@ public class BabyRat extends Robot {
     }
 
     void checkSharedUpdates() throws GameActionException {
+        // check walls
         int firstDirty = rc.readSharedArray(42);
         int secondDirty = rc.readSharedArray(43);
 
@@ -129,6 +130,29 @@ public class BabyRat extends Robot {
                 idx++;
             }
             updateCount--;
+        }
+
+        // check mines (and rat kings technically but we always do that right now)
+        int newMine = 0;
+        boolean found = false;
+        int mineDirty = rc.readSharedArray(1);
+        if (mineDirty > 0) {
+            for (int i = 0; i < 8; i++) {
+                if ((mineDirty & (4 << i)) == 1) {
+                    newMine = rc.readSharedArray(4 + i);
+                    found = false;
+                    for (int j = 0; j < cheeseMines.length; j++) {
+                        if (cheeseMines[j] == newMine) {
+                            found = true;
+                            break;
+                        }
+                    }
+                    if (!found && knownMines < 16) {
+                        cheeseMines[knownMines] = newMine;
+                        knownMines++;
+                    }
+                }
+            }
         }
     }
 }
