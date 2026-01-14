@@ -16,6 +16,7 @@ public class TargetManager {
     static MapInfo[] cheeseTowers = new MapInfo[8];
     static MapLocation curTowerTarget = null;
     static int towerPointer = 0;
+    static int towersSeen = 0;
 
     static Objective curObjective;
 
@@ -52,6 +53,7 @@ public class TargetManager {
 
         cheeseTowers[towerPointer++] = mi;
         towerPointer %= 8;
+        towersSeen++;
     }
 
     static MapLocation closestCheeseTower(MapLocation from) throws GameActionException {
