@@ -507,17 +507,22 @@ public class Navigation {
         }
 
         static void updateFromPrev(int turn) {
-            int ub = Math.min(endX+turn, rc.getMapWidth()), lb = Math.max(endX-turn-1, 0);
+            int ub = endX+turn, lb = endX-turn-1;
 
-            history[turn-1][ub  ] = 0;
-            if (ub < rc.getMapWidth()) history[turn-1][ub+1] = 0;
-            history[turn-1][lb  ] = 0;
-            if (lb > 0) history[turn-1][lb+1] = 0;
+            long[] h1 = history[turn-1], h = history[turn];
+
+            if (ub < rc.getMapWidth()) h1[ub+1] = 0;
+            else ub = rc.getMapWidth();
+            h1[ub] = 0;
+
+            if (lb > 0) h1[lb+1] = 0;
+            else lb = 0;
+            h1[lb] = 0;
 
             for (int i=ub; i>lb; i--) {
-                history[turn][i] = (history[turn-1][i] | history[turn-1][i+1] | history[turn-1][i-1]);
-                history[turn][i] |= ((history[turn][i] << 1) | (history[turn][i] >> 1));
-                history[turn][i] &= passable[i];
+                h[i] = (h1[i] | h1[i+1] | h1[i-1]);
+                h[i] |= ((h[i] << 1) | (h[i] >> 1));
+                h[i] &= passable[i];
             }
         }
 

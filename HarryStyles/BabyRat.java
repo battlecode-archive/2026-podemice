@@ -1,9 +1,6 @@
 package HarryStyles;
 
-import battlecode.common.Direction;
-import battlecode.common.GameActionException;
-import battlecode.common.MapLocation;
-import battlecode.common.RobotController;
+import battlecode.common.*;
 
 public class BabyRat extends Robot {
 
@@ -77,9 +74,6 @@ public class BabyRat extends Robot {
                 (lastCheeseSeen == null || myDist(lastCheeseSeen) > myDist(closestCheese))) {
             lastCheeseSeen = closestCheese;
         }
-
-        // add cheese mines for now, complex prioritization logic later
-        rc.squeak(constructSqueak());
     }
 
     int constructSqueak() throws GameActionException{
@@ -114,5 +108,11 @@ public class BabyRat extends Robot {
         }
 
         super.endTurn();
+
+        // squeaking now attracts cats, so only do it if it's beneficial
+        if (myDist(lastRatKingSeen) <= 16 || Cache.allyCacheSize >= 3) {
+            // add cheese mines for now, complex prioritization logic later
+            rc.squeak(constructSqueak());
+        }
     }
 }
