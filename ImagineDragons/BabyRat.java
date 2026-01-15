@@ -79,6 +79,7 @@ public class BabyRat extends Robot {
         }
     }
 
+    // bit ops are a bit too hard -ag
     int constructSqueak() throws GameActionException{
         int msg = 0;
         int slots_filled = 0;
@@ -100,6 +101,28 @@ public class BabyRat extends Robot {
             msg += (3 << (27 - (3 * slots_filled)));
             MapLocation a = lastSeenCat.getLocation();
             msg |= (a.x << (18 - (12*slots_filled))) + (a.y << (12 - (12*slots_filled)));
+        }
+        if (slots_filled == 0){
+            int indx = -1;
+            int indy = -1;
+            boolean assigned = false;
+            int reps = 0;
+
+            // randomly select a wall, try 4 times otherwise give up ig
+            while(!assigned && reps < 4){
+                indx = (int) Math.floor(Math.random() * directTiles.length);
+                indy = (int) Math.floor(Math.random() * directTiles[0].length);
+
+                assigned = (directTiles[indx][indy] < 0);
+                reps++;
+            }
+            if(!assigned) return msg;
+
+            getLineOriginatingFrom(new MapLocation(indx, indy));
+            if(linePoint1 == null || linePoint2 == null) return msg;
+
+            msg |= (0b01 << 30);
+            msg |= (linePoint1.x << 18) + (linePoint1.y << 12) + (linePoint2.x << 6) + (linePoint2.y);
         }
 
         return msg;
