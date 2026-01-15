@@ -83,23 +83,23 @@ public class BabyRat extends Robot {
         int msg = 0;
         int slots_filled = 0;
         if (TargetManager.towersSeen > 0){
-            msg += (8 << 26);
+            msg |= (4 << 27);
 
             MapLocation a = TargetManager.cheeseTowers[(TargetManager.towerPointer-1)%8].getMapLocation();
-            msg &= (a.x << 18) + (a.y << 12);
+            msg |= (a.x << 18) + (a.y << 12);
             slots_filled++;
         }
         if(TargetManager.towersSeen >= 2){
-            msg += (8 << 23);
+            msg |= (4 << 24);
             MapLocation a = TargetManager.cheeseTowers[(TargetManager.towerPointer-2)%8].getMapLocation();
-            msg &= (a.x << 6) + a.y;
+            msg |= (a.x << 6) + a.y;
             slots_filled++;
             System.out.println(msg);
         }
         if (slots_filled < 2 && lastSeenCat != null){
-            msg += (3 << (26 - (3 * slots_filled)));
+            msg += (3 << (27 - (3 * slots_filled)));
             MapLocation a = lastSeenCat.getLocation();
-            msg &= (a.x << (18 - (12*slots_filled))) + (a.y << (12 - (12*slots_filled)));
+            msg |= (a.x << (18 - (12*slots_filled))) + (a.y << (12 - (12*slots_filled)));
         }
 
         return msg;
