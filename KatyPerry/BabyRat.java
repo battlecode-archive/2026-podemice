@@ -106,21 +106,21 @@ public class BabyRat extends Robot {
     int constructSqueak() throws GameActionException{
         int msg = 0;
         int slots_filled = 0;
-        if (TargetManager.towersSeen > 0){
+        if (rc.getRoundNum() % 2 == 0 && TargetManager.towersSeen > 0){
             msg |= (4 << 27);
 
             MapLocation a = TargetManager.cheeseTowers[(TargetManager.towerPointer+7)%8].getMapLocation();
             msg |= (a.x << 18) + (a.y << 12);
             slots_filled++;
         }
-        if(TargetManager.towersSeen >= 2){
+        if (rc.getRoundNum() % 2 == 0 && TargetManager.towersSeen >= 2){
             msg |= (4 << 24);
             MapLocation a = TargetManager.cheeseTowers[(TargetManager.towerPointer+6)%8].getMapLocation();
             msg |= (a.x << 6) + a.y;
             slots_filled++;
             System.out.println(msg);
         }
-        if (slots_filled < 2 && lastSeenCat != null){
+        if (rc.getRoundNum() % 2 == 0 && slots_filled < 2 && lastSeenCat != null){
             msg += (3 << (27 - (3 * slots_filled)));
             MapLocation a = lastSeenCat.getLocation();
             msg |= (a.x << (18 - (12*slots_filled))) + (a.y << (12 - (12*slots_filled)));
@@ -133,14 +133,17 @@ public class BabyRat extends Robot {
             int reps = 0;
 
             // randomly select a wall, try 4 times otherwise give up ig
-            while(!assigned && reps < 4){
+            while(!assigned && reps < 20){
                 indx = (int) Math.floor(Math.random() * directTiles.length);
                 indy = (int) Math.floor(Math.random() * directTiles[0].length);
 
                 assigned = (directTiles[indx][indy] < 0);
                 reps++;
             }
-            if(!assigned) return msg;
+            if(!assigned) {
+                System.out.println("Giving up");
+                return msg;
+            }
 
             getLineOriginatingFrom(new MapLocation(indx, indy));
             if(linePoint1 == null || linePoint2 == null) return msg;
@@ -194,27 +197,33 @@ public class BabyRat extends Robot {
                 System.out.println("Dirty Walls");
             }
             for (int i = 0; i < 10; i++) {
-                if ((firstDirty & (1 << i)) == 1) {
+                if (((firstDirty & (1 << i)) >> i) == 1) {
                     toCheckWalls[updateCount] = i;
                     updateCount++;
                 }
-                if ((secondDirty & (1 << i)) == 1) {
+                if (((secondDirty & (1 << i)) >> i) == 1) {
                     toCheckWalls[updateCount] = 10 + i;
                     updateCount++;
                 }
+            }
+
+            if (updateCount == 0) {
+                System.out.println("Despair");
             }
         }
 
         int nextLocs;
         int idx = 0;
         while (updateCount > 0) {
-            nextLocs = rc.readSharedArray(44 + toCheckWalls[updateCount]);
-            idx = (lowestIndex + toCheckWalls[updateCount] * 10) % 10 / 10 * 10;
+            nextLocs = rc.readSharedArray(44 + toCheckWalls[updateCount - 1]);
+            idx = (lowestIndex + toCheckWalls[updateCount - 1] * 10) % modBase / 10 * 10;
             for (int i = 0; i < 10; i++) {
-                if (i >= modBase) {
+                if (idx + i >= modBase) {
+                    System.out.println("Hit the end of thing");
                     break;
                 }
-                if ((nextLocs & (1 << i)) == 1) {
+                if ((nextLocs & (1 << i)) != 0) {
+                    System.out.println("Updating indirects");
                     indirectTiles[indexToX(idx)][indexToY(idx)] = -1;
                 }
                 idx++;
