@@ -1,4 +1,4 @@
-package KatyPerry;
+package KatyPerryTemp;
 
 import battlecode.common.MapLocation;
 import battlecode.common.RobotInfo;

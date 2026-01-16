@@ -6,6 +6,8 @@ import battlecode.common.MapLocation;
 import battlecode.common.RobotController;
 
 public class BabyRat extends Robot {
+    int[] toCheckWalls;
+    int knownMines;
 
     Direction[] toCenter = {null, null, null, null, null};
 
@@ -13,6 +15,9 @@ public class BabyRat extends Robot {
         super(rc);
         lastRatKingSeen = rc.getLocation().subtract(rc.getDirection()).subtract(rc.getDirection());
         randomTarget = Util.randomPoint();
+        toCheckWalls = new int[20];
+        knownMines = 0;
+        checkSharedUpdates(true);
     }
 
     void play() throws GameActionException {
@@ -26,6 +31,18 @@ public class BabyRat extends Robot {
         } else if (TargetManager.curObjective == TargetManager.Objective.DANGER) {
             MicroManager.tryAttackCat();
         }
+
+        // debug dots
+        /*int row = (rc.getRoundNum() % rc.getMapHeight()) / 2;
+        for (int i = 0; i < rc.getMapWidth() / 2; ++i) {
+            if (indirectTiles[i][row] == -1) {
+                rc.setIndicatorDot(new MapLocation(i * 2, row * 2), 255, 0, 0);
+            } else if (indirectTiles[i][row] == 0) {
+                rc.setIndicatorDot(new MapLocation(i * 2, row * 2), 0, 0, 255);
+            } else if (indirectTiles[i][row] == 1) {
+                rc.setIndicatorDot(new MapLocation(i * 2, row * 2), 0, 255, 0);
+            }
+        }*/
 
         moveDir = Navigation.navigate(roundTarget);
         if (rc.onTheMap(roundTarget)) rc.setIndicatorDot(roundTarget, 0, 255, 255);
@@ -56,6 +73,8 @@ public class BabyRat extends Robot {
 
     void initTurn() throws GameActionException {
         super.initTurn();
+
+        checkSharedUpdates(false);
 
         MapLocation ratKing = Util.decodePosition(rc.readSharedArray(0));
         if (ratKing.distanceSquaredTo(lastRatKingSeen) >= 16 || rc.getLocation().distanceSquaredTo(lastRatKingSeen) <= 16)
@@ -105,6 +124,7 @@ public class BabyRat extends Robot {
             msg += (3 << (27 - (3 * slots_filled)));
             MapLocation a = lastSeenCat.getLocation();
             msg |= (a.x << (18 - (12*slots_filled))) + (a.y << (12 - (12*slots_filled)));
+            slots_filled++;
         }
         if (slots_filled == 0){
             int indx = -1;
@@ -127,6 +147,14 @@ public class BabyRat extends Robot {
 
             msg |= (0b01 << 30);
             msg |= (linePoint1.x << 18) + (linePoint1.y << 12) + (linePoint2.x << 6) + (linePoint2.y);
+            // debug prints
+            /*
+            System.out.println("Constructing wall squeak from " + linePoint1.x + "," + linePoint1.y + " to " + linePoint2.x + "," + linePoint2.y);
+            int p1 = (msg >> 12) & 0xFFF;
+            int p2 = (msg) & 0xFFF;
+            System.out.println("Squeak encoded as " + msg);
+            System.out.println("First point encoded as (" + (p1 >> 6) + "," + (p1 & 0x3F) + ")");
+            System.out.println("Second point encoded as (" + (p2 >> 6) + "," + (p2 & 0x3F) + ")"); */
         }
 
         return msg;
@@ -147,5 +175,77 @@ public class BabyRat extends Robot {
 
         if (lastSeenCat != null && catTurn >= rc.getRoundNum() - 3)
             rc.setIndicatorDot(lastSeenCat.location, 255, 128, 128);
+    }
+
+    void checkSharedUpdates(boolean bypass) throws GameActionException {
+        // check walls
+        int firstDirty = rc.readSharedArray(42);
+        int secondDirty = rc.readSharedArray(43);
+
+        if (bypass) {
+            firstDirty = 1023;
+            secondDirty = 1023;
+        }
+
+        int updateCount = 0;
+
+        if (firstDirty > 0 || secondDirty > 0) {
+            System.out.println("Dirty Walls");
+            for (int i = 0; i < 10; i++) {
+                if ((firstDirty & (1 << i)) == 1) {
+                    toCheckWalls[updateCount] = i;
+                    updateCount++;
+                }
+                if ((secondDirty & (1 << i)) == 1) {
+                    toCheckWalls[updateCount] = 10 + i;
+                    updateCount++;
+                }
+            }
+        }
+
+        int nextLocs;
+        int idx = 0;
+        while (updateCount > 0) {
+            nextLocs = rc.readSharedArray(44 + toCheckWalls[updateCount]);
+            idx = (lowestIndex + toCheckWalls[updateCount] * 10) % 10 / 10 * 10;
+            for (int i = 0; i < 10; i++) {
+                if (i >= modBase) {
+                    break;
+                }
+                if ((nextLocs & (1 << i)) == 1) {
+                    indirectTiles[indexToX(idx)][indexToY(idx)] = -1;
+                }
+                idx++;
+            }
+            updateCount--;
+        }
+
+        // check mines (and rat kings technically but we always do that right now)
+        int newMine = 0;
+        boolean found = false;
+        int mineDirty = rc.readSharedArray(1);
+
+        if (bypass) {
+            mineDirty = 1023;
+        }
+
+        if (mineDirty > 0) {
+            for (int i = 0; i < 8; i++) {
+                if (((mineDirty & (4 << i)) >> (2 + i)) == 1) {
+                    newMine = rc.readSharedArray(4 + i);
+                    found = false;
+                    for (int j = 0; j < cheeseMines.length; j++) {
+                        if (cheeseMines[j] == newMine) {
+                            found = true;
+                            break;
+                        }
+                    }
+                    if (!found && knownMines < 16) {
+                        cheeseMines[knownMines] = newMine;
+                        knownMines++;
+                    }
+                }
+            }
+        }
     }
 }
