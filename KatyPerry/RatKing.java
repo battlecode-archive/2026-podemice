@@ -3,6 +3,7 @@ package KatyPerry;
 import battlecode.common.Direction;
 import battlecode.common.GameActionException;
 import battlecode.common.RobotController;
+import battlecode.common.MapLocation;
 
 public class RatKing extends Robot {
     int[] mines;
@@ -11,8 +12,13 @@ public class RatKing extends Robot {
     int dirtyRatKingsMines;
     int[] updateIndices;
     int updateCounts;
+
     public RatKing(RobotController rc) throws GameActionException {
         super(rc);
+        mines = new int[8];
+        dirtyRatKingsMines = 0;
+        updateIndices = new int[480];
+        updateCounts = 0;
     }
 
     void play() throws GameActionException {
@@ -26,6 +32,24 @@ public class RatKing extends Robot {
 
                 dir = dir.rotateRight();
             }
+        }
+
+        // debug prints
+        int row = rc.getRoundNum() % rc.getMapHeight();
+        for (int j = 0; j < rc.getMapWidth(); j++) {
+            if (directTiles[j][row] == -1) {
+                rc.setIndicatorDot(new MapLocation(j, row), 255, 0, 0);
+            } else if (directTiles[j][row] == 1) {
+                rc.setIndicatorDot(new MapLocation(j, row), 0, 0, 255);
+            } else {
+                rc.setIndicatorDot(new MapLocation(j, row), 0, 255, 0);
+            }
+        }
+
+
+        for (int i = 0; i < mines.length; i++) {
+            if (mines[i] != 0)
+                rc.setIndicatorDot(new MapLocation((mines[i] >> 5) * 2, (mines[i] & 0x1F) * 2), 255, 0, 255);
         }
 
         Direction away = ((lastSeenCat == null || rc.getRoundNum() - catTurn > 3) ? center : lastSeenCat.location).directionTo(rc.getLocation());
@@ -42,6 +66,11 @@ public class RatKing extends Robot {
         for (int i = 0; i < squeaks.length; i++) {
             sqk = squeaks[i].getBytes();
             if ((sqk >> 30) == 1) {
+                // debug prints
+                /*System.out.println("Received Wall Squeak " + sqk);
+                int p1 = (sqk >> 12) & 0xFFF;
+                int p2 = sqk & 0xFFF;
+                System.out.println("From points (" + (p1 >> 6) + "," + (p1 & 0x3F) + ") to (" + (p2 >> 6) + "," + (p2 & 0x3F) + ")");*/
                 updateKnownWallLine((sqk >> 12) & 0xFFF, sqk & 0xFFF);
             } else {
                 switch ((sqk >> 27) & 7) {
@@ -127,13 +156,14 @@ public class RatKing extends Robot {
     }
 
     void updateKnownWall(int x, int y) throws GameActionException {
-        if (directTiles[y][x] == 1) {
+        System.out.println("Found Wall: " + x + "," + y);
+        if (directTiles[x][y] == -1) {
             return;
         }
-        directTiles[y][x] = 1;
-        indirectTiles[y / 2][x / 2] += 1;
+        directTiles[x][y] = -1;
+        indirectTiles[x / 2][y / 2] -= 1;
 
-        if (y == rc.getMapHeight() || x == rc.getMapWidth() || indirectTiles[y / 2][x / 2] >= 2) {
+        if (y == rc.getMapHeight() || x == rc.getMapWidth() || indirectTiles[x / 2][y / 2] <= -2) {
             updateIndices[updateCounts] = locationToIndex(x, y);
             updateCounts++;
         }
@@ -145,23 +175,31 @@ public class RatKing extends Robot {
         int x2 = wallEnd >> 6;
         int y2 = wallEnd & 0x3F;
 
+        // System.out.println("About to update known wall line: (" + x1 + "," + y1 + ") to (" + x2 + "," + y2 + ")");
+
         int tmp = 0;
-        if (x1 > x2) {
-            tmp = x1;
-            x1 = x2;
-            x2 = tmp;
-        }
-        if (y1 > y2) {
-            tmp = y1;
-            y1 = y2;
-            y2 = tmp;
-        }
 
         if (x1 == x2) {
+            if (y1 > y2) {
+                tmp = y1;
+                y1 = y2;
+                y2 = tmp;
+                tmp = x1;
+                x1 = x2;
+                x2 = tmp;
+            }
             for (int i = y1; i <= y2; i++) {
                 updateKnownWall(x1, i);
             }
-        } else {
+        } else if (y1 == y2) {
+            if (x1 > x2) {
+                tmp = y1;
+                y1 = y2;
+                y2 = tmp;
+                tmp = x1;
+                x1 = x2;
+                x2 = tmp;
+            }
             for (int i = x1; i <= x2; i++) {
                 updateKnownWall(i, y1);
             }
