@@ -33,7 +33,7 @@ public class BabyRat extends Robot {
         }
 
         // debug dots
-        /*int row = (rc.getRoundNum() % rc.getMapHeight()) / 2;
+        int row = (rc.getRoundNum() % rc.getMapHeight()) / 2;
         for (int i = 0; i < rc.getMapWidth() / 2; ++i) {
             if (indirectTiles[i][row] == -1) {
                 rc.setIndicatorDot(new MapLocation(i * 2, row * 2), 255, 0, 0);
@@ -42,7 +42,7 @@ public class BabyRat extends Robot {
             } else if (indirectTiles[i][row] == 1) {
                 rc.setIndicatorDot(new MapLocation(i * 2, row * 2), 0, 255, 0);
             }
-        }*/
+        }
 
         moveDir = Navigation.navigate(roundTarget);
         if (rc.onTheMap(roundTarget)) rc.setIndicatorDot(roundTarget, 0, 255, 255);
@@ -109,13 +109,13 @@ public class BabyRat extends Robot {
         if (TargetManager.towersSeen > 0){
             msg |= (4 << 27);
 
-            MapLocation a = TargetManager.cheeseTowers[(TargetManager.towerPointer-1)%8].getMapLocation();
+            MapLocation a = TargetManager.cheeseTowers[(TargetManager.towerPointer+7)%8].getMapLocation();
             msg |= (a.x << 18) + (a.y << 12);
             slots_filled++;
         }
         if(TargetManager.towersSeen >= 2){
             msg |= (4 << 24);
-            MapLocation a = TargetManager.cheeseTowers[(TargetManager.towerPointer-2)%8].getMapLocation();
+            MapLocation a = TargetManager.cheeseTowers[(TargetManager.towerPointer+6)%8].getMapLocation();
             msg |= (a.x << 6) + a.y;
             slots_filled++;
             System.out.println(msg);
@@ -148,13 +148,13 @@ public class BabyRat extends Robot {
             msg |= (0b01 << 30);
             msg |= (linePoint1.x << 18) + (linePoint1.y << 12) + (linePoint2.x << 6) + (linePoint2.y);
             // debug prints
-            /*
+            
             System.out.println("Constructing wall squeak from " + linePoint1.x + "," + linePoint1.y + " to " + linePoint2.x + "," + linePoint2.y);
             int p1 = (msg >> 12) & 0xFFF;
             int p2 = (msg) & 0xFFF;
             System.out.println("Squeak encoded as " + msg);
             System.out.println("First point encoded as (" + (p1 >> 6) + "," + (p1 & 0x3F) + ")");
-            System.out.println("Second point encoded as (" + (p2 >> 6) + "," + (p2 & 0x3F) + ")"); */
+            System.out.println("Second point encoded as (" + (p2 >> 6) + "," + (p2 & 0x3F) + ")"); 
         }
 
         return msg;
@@ -190,7 +190,9 @@ public class BabyRat extends Robot {
         int updateCount = 0;
 
         if (firstDirty > 0 || secondDirty > 0) {
-            System.out.println("Dirty Walls");
+            if (!bypass) {
+                System.out.println("Dirty Walls");
+            }
             for (int i = 0; i < 10; i++) {
                 if ((firstDirty & (1 << i)) == 1) {
                     toCheckWalls[updateCount] = i;

@@ -77,10 +77,10 @@ public class RatKing extends Robot {
             sqk = squeaks[i].getBytes();
             if ((sqk >> 30) == 1) {
                 // debug prints
-                /*System.out.println("Received Wall Squeak " + sqk);
+                System.out.println("Received Wall Squeak " + sqk);
                 int p1 = (sqk >> 12) & 0xFFF;
                 int p2 = sqk & 0xFFF;
-                System.out.println("From points (" + (p1 >> 6) + "," + (p1 & 0x3F) + ") to (" + (p2 >> 6) + "," + (p2 & 0x3F) + ")");*/
+                System.out.println("From points (" + (p1 >> 6) + "," + (p1 & 0x3F) + ") to (" + (p2 >> 6) + "," + (p2 & 0x3F) + ")");
                 updateKnownWallLine((sqk >> 12) & 0xFFF, sqk & 0xFFF);
             } else {
                 switch ((sqk >> 27) & 7) {
@@ -239,13 +239,14 @@ public class RatKing extends Robot {
             }
         }
         if (dirty > 0) {
+            System.out.println("Writing walls to shared array");
             for (int i = 0; i < toWrite.length; ++i) {
                 if (toWrite[i] != 0) {
                     rc.writeSharedArray(44 + i, toWrite[i]);
                 }
             }
             rc.writeSharedArray(42, dirty & 0x3FF);
-            rc.writeSharedArray(43, (dirty >> 10 & 0x3FF));
+            rc.writeSharedArray(43, ((dirty >> 10) & 0x3FF));
         } else {
             rc.writeSharedArray(42, 0);
             rc.writeSharedArray(43, 0);
