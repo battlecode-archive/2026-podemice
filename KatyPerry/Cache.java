@@ -129,4 +129,24 @@ public class Cache {
 
         return best;
     }
+
+    static int getNumCloseEnemy(MapLocation loc) {
+        int close = 0;
+        for (int i=MAX_ENEMY_CACHE_SIZE-1; i>=0; i--) {
+            if (enemyCache[i] != null && enemyCache[i].location.distanceSquaredTo(loc) <= 2)
+                close++;
+        }
+
+        return close;
+    }
+
+    static int getNumCloseAlly(MapLocation loc) {
+        int close = 0;
+        for (int i=MAX_ALLY_CACHE_SIZE-1; i>=0; i--) {
+            if (allyCache[i] != null && allyCache[i].location.distanceSquaredTo(loc) <= 2)
+                close++;
+        }
+
+        return close;
+    }
 }

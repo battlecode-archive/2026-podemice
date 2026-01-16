@@ -30,14 +30,6 @@ public abstract class Robot {
     static MapLocation lastRatKingSeen;
     static int catTurn = -Constants.INF, placeTrapTurn = -Constants.INF;
 
-    static int indMaxWidth;
-    static int lowestIndex;
-    static int highestIndex;
-    static int modBase;
-
-    int[] cheeseMines = new int[16];
-    Message[] squeaks;
-
     static int[][] directTiles = new int[60][60], indirectTiles = new int[30][30];
 
     public Robot(RobotController rc) throws GameActionException {
@@ -45,11 +37,6 @@ public abstract class Robot {
         rng = new Random(rc.getID());
         center = new MapLocation(rc.getMapWidth() / 2, rc.getMapHeight() / 2);
         Navigation.initNav(rc, this);
-
-        indMaxWidth = Math.ceilDiv(rc.getMapWidth(), 2);
-        lowestIndex = 0;
-        highestIndex = 199;
-        modBase = locationToIndex(rc.getMapWidth() - 1, rc.getMapHeight() - 1);
     }
 
     abstract void play() throws GameActionException;
@@ -137,25 +124,5 @@ public abstract class Robot {
 
     static int myDist(MapLocation loc) {
         return rc.getLocation().distanceSquaredTo(loc);
-    }
-
-    MapLocation indexToLocation(int index) {
-        return new MapLocation(index % indMaxWidth, index / indMaxWidth);
-    }
-
-    int indexToX(int index) {
-        return index % indMaxWidth;
-    }
-
-    int indexToY(int index) {
-        return index / indMaxWidth;
-    }
-
-    int locationToIndex(MapLocation loc) {
-        return loc.x / 2 + loc.y / 2 * indMaxWidth;
-    }
-
-    int locationToIndex(int x, int y) {
-        return x / 2 + y / 2 * indMaxWidth;
     }
 }

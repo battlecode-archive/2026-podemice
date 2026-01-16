@@ -9,7 +9,7 @@ public class Navigation {
     static MapLocation target;
     static Direction lastDir = null;
 
-    static int stuckCnt;
+    static int stuckCnt, outerStuckCnt = 0;
     static int minDistToTarget;
 
     static int lastBFTry = -1000, lastBFSuccess = -1000,
@@ -42,10 +42,17 @@ public class Navigation {
             if (minDistToTarget > rc.getLocation().distanceSquaredTo(target) - 2) {
                 minDistToTarget = rc.getLocation().distanceSquaredTo(target);
             }
+
+            outerStuckCnt = 0;
         } else {
             lastBFSuccess--;
             lastBlurryBFSuccess--;
+            outerStuckCnt++;
         }
+
+        // to prevent blockages
+        // 10 is a big number so hopefully won't happen accidentally
+        if (outerStuckCnt >= 10 && rc.getType() != UnitType.RAT_KING) rc.disintegrate();
 
         if (Util.distance(rc.getLocation(), lastTarget) <= 7 &&
                 (rc.getRoundNum() > lastBFTry + 5 || rc.getRoundNum() <= lastBFSuccess + 3)) {
@@ -126,6 +133,10 @@ public class Navigation {
                     && Util.canCatSee(Robot.lastSeenCat, dest))
                 score -= 30000;
 
+            if (Robot.lastSeenCat == null || Robot.catTurn < rc.getRoundNum() - 3)
+                score += Cache.getNumCloseAlly(dest) * 50;
+            score -= Cache.getNumCloseEnemy(dest) * 300;
+
             if (score > bestScore) {
                 desiredDir = dir;
                 bestScore = score;
@@ -157,6 +168,10 @@ public class Navigation {
             if (Robot.lastSeenCat != null && Robot.catTurn >= rc.getRoundNum() - 3
                     && Util.canCatSee(Robot.lastSeenCat, dest))
                 score -= 30000;
+
+            if (Robot.lastSeenCat == null || Robot.catTurn < rc.getRoundNum() - 3)
+                score += Cache.getNumCloseAlly(dest) * 50;
+            score -= Cache.getNumCloseEnemy(dest) * 300;
 
             if (score > bestScore) {
                 desiredDir = dir;

@@ -1,6 +1,8 @@
 package KatyPerry;
 
-import battlecode.common.*;
+import battlecode.common.Direction;
+import battlecode.common.MapLocation;
+import battlecode.common.RobotInfo;
 
 public class Util {
     static int distance(MapLocation A, MapLocation B) {

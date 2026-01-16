@@ -63,7 +63,7 @@ public class ThrowMicroManager {
         }
 
         if (bestThrowScore > 0) {
-            Robot.rc.carryRat(bestThrowTarget);
+            if (Robot.rc.getCarrying() == null) Robot.rc.carryRat(bestThrowTarget);
             Robot.rc.turn(bestThrowDirection);
 
             if (friendlyThrow) {
