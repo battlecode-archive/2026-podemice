@@ -38,7 +38,9 @@ public abstract class Robot {
     Message[] squeaks;
 
     static int[][] directTiles = new int[60][60], indirectTiles = new int[30][30];
-    boolean[][] dirtyTwoByTwo = new boolean[30][30], selfKnownIndirect = new boolean[30][30];
+    static boolean[][] selfKnownIndirect = new boolean[30][30];
+    static int[] quickGlobalBitmasks = new int[60 * 60 / 4 / 10];
+    static boolean[] quickDirty = new boolean[60 * 60 / 4 / 10];
 
     public Robot(RobotController rc) throws GameActionException {
         Robot.rc = rc;
@@ -98,8 +100,16 @@ public abstract class Robot {
                 if (!selfKnownIndirect[ml.x / 2][ml.y / 2]) indirectTiles[ml.x / 2][ml.y / 2] = 0;
 
                 indirectTiles[ml.x / 2][ml.y / 2] += mi.isPassable() ? 1 : -1;
-                dirtyTwoByTwo[ml.x / 2][ml.y / 2] = true;
                 selfKnownIndirect[ml.x / 2][ml.y / 2] = true;
+
+                if (rc.getType() == UnitType.RAT_KING) {
+                    int idx = locationToIndex(ml);
+                    int mask = 1 << (idx % 10);
+
+                    quickDirty[idx / 10] = true;
+                    quickGlobalBitmasks[idx / 10] &= ~mask;
+                    if (indirectTiles[ml.x / 2][ml.y / 2] <= 0) quickGlobalBitmasks[idx / 10] |= mask;
+                }
             }
 
             if (mi.hasCheeseMine()) {

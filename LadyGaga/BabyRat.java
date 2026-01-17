@@ -7,7 +7,7 @@ import battlecode.common.RobotController;
 
 public class BabyRat extends Robot {
     int knownMines;
-    int initialChecks;
+    int initialChecks, bypassLimit;
     int switchDir = 0, tryX = 0;
 
     Direction[] toCenter = {null, null, null, null, null};
@@ -18,7 +18,8 @@ public class BabyRat extends Robot {
         randomTarget = Util.randomPoint();
         knownMines = 0;
         initialChecks = 0;
-        if (rc.getRoundNum() < 20) initialChecks = 5;
+        bypassLimit = Math.ceilDiv(modBase, 200);
+        if (rc.getRoundNum() < 20) initialChecks = bypassLimit;
     }
 
     void play() throws GameActionException {
@@ -186,16 +187,16 @@ public class BabyRat extends Robot {
             rc.setIndicatorDot(lastSeenCat.location, 255, 128, 128);
 
         // debug dots
-//        int row = (rc.getRoundNum() % rc.getMapHeight()) / 2;
-//        for (int i = 0; i < rc.getMapWidth() / 2; ++i) {
-//            if (indirectTiles[i][row] <= -1) {
-//                rc.setIndicatorDot(new MapLocation(i * 2, row * 2), 255, 0, 0);
-//            } else if (indirectTiles[i][row] == 0) {
-//                rc.setIndicatorDot(new MapLocation(i * 2, row * 2), 0, 255, 0);
-//            } else if (indirectTiles[i][row] >= 1) {
-//                rc.setIndicatorDot(new MapLocation(i * 2, row * 2), 0, 0, 255);
-//            }
-//        }
+        int row = (rc.getRoundNum() % rc.getMapHeight()) / 2;
+        for (int i = 0; i < rc.getMapWidth() / 2; ++i) {
+            if (indirectTiles[i][row] <= -1) {
+                rc.setIndicatorDot(new MapLocation(i * 2, row * 2), 255, 0, 0);
+            } else if (indirectTiles[i][row] == 0) {
+                rc.setIndicatorDot(new MapLocation(i * 2, row * 2), 0, 255, 0);
+            } else if (indirectTiles[i][row] >= 1) {
+                rc.setIndicatorDot(new MapLocation(i * 2, row * 2), 0, 0, 255);
+            }
+        }
     }
 
     static int[] toCheckWalls = new int[20];
@@ -204,10 +205,10 @@ public class BabyRat extends Robot {
         int firstDirty = rc.readSharedArray(42);
         int secondDirty = rc.readSharedArray(43);
 
-//        if (bypass) {
-//            firstDirty = 1023;
-//            secondDirty = 1023;
-//        }
+        if (bypass) {
+            firstDirty = 1023;
+            secondDirty = 1023;
+        }
 
         int updateCount = 0;
 
@@ -243,7 +244,7 @@ public class BabyRat extends Robot {
                 int x = indexToX(idx + i), y = indexToY(idx + i);
                 if (selfKnownIndirect[x][y]) continue;
 
-                int val = (nextLocs & (1 << (9-i))) != 0 ? -1 : 1;
+                int val = (nextLocs & (1 << i)) != 0 ? -1 : 1;
                 indirectTiles[indexToX(idx + i)][indexToY(idx + i)] = val;
             }
             updateCount--;

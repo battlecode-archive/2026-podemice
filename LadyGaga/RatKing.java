@@ -75,16 +75,16 @@ public class RatKing extends Robot {
 //            }
 //        }
 
-//        int row = (rc.getRoundNum() % rc.getMapHeight()) / 2;
-//        for (int i = 0; i < rc.getMapWidth() / 2; ++i) {
-//            if (indirectTiles[i][row] <= -1) {
-//                rc.setIndicatorDot(new MapLocation(i * 2, row * 2), 255, 0, 0);
-//            } else if (indirectTiles[i][row] == 0) {
-//                rc.setIndicatorDot(new MapLocation(i * 2, row * 2), 0, 255, 0);
-//            } else if (indirectTiles[i][row] >= 1) {
-//                rc.setIndicatorDot(new MapLocation(i * 2, row * 2), 0, 0, 255);
-//            }
-//        }
+        int row = (rc.getRoundNum() % rc.getMapHeight()) / 2;
+        for (int i = 0; i < rc.getMapWidth() / 2; ++i) {
+            if (indirectTiles[i][row] <= -1) {
+                rc.setIndicatorDot(new MapLocation(i * 2, row * 2), 255, 0, 0);
+            } else if (indirectTiles[i][row] == 0) {
+                rc.setIndicatorDot(new MapLocation(i * 2, row * 2), 0, 255, 0);
+            } else if (indirectTiles[i][row] >= 1) {
+                rc.setIndicatorDot(new MapLocation(i * 2, row * 2), 0, 0, 255);
+            }
+        }
 
         for (int i = 0; i < mines.length; i++) {
             if (mines[i] != 0)
@@ -199,7 +199,13 @@ public class RatKing extends Robot {
 
         directTiles[x][y] = expected;
         indirectTiles[x / 2][y / 2] += expected;
-        dirtyTwoByTwo[x / 2][y / 2] = true;
+
+        int idx = locationToIndex(x, y);
+        int mask = 1 << (idx % 10);
+
+        quickDirty[idx / 10] = true;
+        quickGlobalBitmasks[idx / 10] &= ~mask;
+        if (indirectTiles[x / 2][y / 2] <= 0) quickGlobalBitmasks[idx / 10] |= mask;
     }
 
     void updateKnownWallLine(int wallStart, int wallEnd, boolean isWall) throws GameActionException {
@@ -225,26 +231,14 @@ public class RatKing extends Robot {
         int dirty = 0;
 
         for (int idx=currentSlotMapping; idx<currentSlotMapping+20*10; idx += 10) {
-            int trueMapping = idx % modBase;
-            int slot = 0;
-            boolean localDirty = false;
-            for (int i = trueMapping; i < trueMapping+10; i++) {
-                int x = indexToX(i);
-                int y = indexToY(i);
-
-                slot <<= 1;
-                if (i >= totalNumSlots) continue;
-                slot |= (indirectTiles[x][y] <= 0) ? 1 : 0; // <= 0 implies wall
-
-                if (dirtyTwoByTwo[x][y]) localDirty = true;
-                dirtyTwoByTwo[x][y] = false;
-            }
+            int trueMapping = (idx % modBase) / 10;
 
             dirty <<= 1;
-            dirty |= (localDirty ? 1 : 0);
+            dirty |= (quickDirty[trueMapping] ? 1 : 0);
+            quickDirty[trueMapping] = false;
 
             // always write to array; there may be new spawns needing to read from it
-            rc.writeSharedArray(44+(idx-currentSlotMapping)/10, slot);
+            rc.writeSharedArray(44+(idx-currentSlotMapping)/10, quickGlobalBitmasks[trueMapping]);
         }
 
         if (dirty > 0) {
