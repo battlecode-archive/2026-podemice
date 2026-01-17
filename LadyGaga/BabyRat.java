@@ -8,6 +8,7 @@ import battlecode.common.RobotController;
 public class BabyRat extends Robot {
     int knownMines;
     int initialChecks;
+    int switchDir = 0, tryX = 0;
 
     Direction[] toCenter = {null, null, null, null, null};
 
@@ -17,6 +18,7 @@ public class BabyRat extends Robot {
         randomTarget = Util.randomPoint();
         knownMines = 0;
         initialChecks = 0;
+        if (rc.getRoundNum() < 20) initialChecks = 5;
     }
 
     void play() throws GameActionException {
@@ -30,18 +32,6 @@ public class BabyRat extends Robot {
             MicroManager.tryAttackTrap();
         } else if (TargetManager.curObjective == TargetManager.Objective.DANGER) {
             MicroManager.tryAttackCat();
-        }
-
-        // debug dots
-        int row = (rc.getRoundNum() % rc.getMapHeight()) / 2;
-        for (int i = 0; i < rc.getMapWidth() / 2; ++i) {
-            if (indirectTiles[i][row] == -1) {
-                rc.setIndicatorDot(new MapLocation(i * 2, row * 2), 255, 0, 0);
-            } else if (indirectTiles[i][row] == 0) {
-                rc.setIndicatorDot(new MapLocation(i * 2, row * 2), 0, 0, 255);
-            } else if (indirectTiles[i][row] == 1) {
-                rc.setIndicatorDot(new MapLocation(i * 2, row * 2), 0, 255, 0);
-            }
         }
 
         moveDir = Navigation.navigate(roundTarget);
@@ -68,6 +58,11 @@ public class BabyRat extends Robot {
 
         if (TargetManager.curObjective == TargetManager.Objective.DANGER) {
             if (rc.canTurn()) rc.turn(rc.getLocation().directionTo(lastSeenCat.location));
+        } else if (rc.canTurn() && TargetManager.curObjective != TargetManager.Objective.ATTACK_RAT) {
+            if (switchDir % 2 == 0) rc.turn(rc.getDirection().rotateRight());
+            else rc.turn(rc.getDirection().rotateLeft());
+
+            switchDir++;
         }
     }
 
@@ -125,12 +120,13 @@ public class BabyRat extends Robot {
             slots_filled++;
             System.out.println(msg);
         }
-        if (rc.getRoundNum() % 2 == 0 && slots_filled < 2 && lastSeenCat != null){
+        if (rc.getRoundNum() % 2 == 0 && slots_filled < 2 && lastSeenCat != null && catTurn >= rc.getRoundNum() - 3){
             msg += (3 << (27 - (3 * slots_filled)));
             MapLocation a = lastSeenCat.getLocation();
             msg |= (a.x << (18 - (12*slots_filled))) + (a.y << (12 - (12*slots_filled)));
             slots_filled++;
         }
+
         if (slots_filled == 0){
             int indx = -1;
             int indy = -1;
@@ -139,21 +135,23 @@ public class BabyRat extends Robot {
 
             // randomly select a wall, try 4 times otherwise give up ig
             while(!assigned && reps < 20){
-                indx = (int) Math.floor(Math.random() * directTiles.length);
-                indy = (int) Math.floor(Math.random() * directTiles[0].length);
+                indx = (tryX = (tryX + 1) % rc.getMapWidth());
+                indy = rng.nextInt(0, rc.getMapHeight());
 
-                assigned = (directTiles[indx][indy] < 0);
+                assigned = (directTiles[indx][indy] != 0);
                 reps++;
             }
+
             if(!assigned) {
                 System.out.println("Giving up");
                 return msg;
             }
 
             getLineOriginatingFrom(new MapLocation(indx, indy));
-            if(linePoint1 == null || linePoint2 == null) return msg;
+            if (linePoint1 == null || linePoint2 == null) return msg;
 
             msg |= (0b01 << 30);
+            if (directTiles[indx][indy] == 1) msg |= (0b1 << 29);
             msg |= (linePoint1.x << 18) + (linePoint1.y << 12) + (linePoint2.x << 6) + (linePoint2.y);
             // debug prints
             
@@ -175,28 +173,41 @@ public class BabyRat extends Robot {
 
         super.endTurn();
 
-        currentSlotMapping = (20 * (rc.getRoundNum() - 1) % modBase);
+        currentSlotMapping = ((20 * (rc.getRoundNum() - 1)) % modBase);
 
         // squeaking now attracts cats, so only do it if it's beneficial
-        if (myDist(lastRatKingSeen) <= 16 || Cache.allyCacheSize >= 3) {
+        if (myDist(lastRatKingSeen) <= 16 || (Cache.allyCacheSize >= 3 &&
+                (lastSeenCat == null || catTurn < rc.getRoundNum() - 3))) {
             // add cheese mines for now, complex prioritization logic later
             rc.squeak(constructSqueak());
         }
 
         if (lastSeenCat != null && catTurn >= rc.getRoundNum() - 3)
             rc.setIndicatorDot(lastSeenCat.location, 255, 128, 128);
+
+        // debug dots
+//        int row = (rc.getRoundNum() % rc.getMapHeight()) / 2;
+//        for (int i = 0; i < rc.getMapWidth() / 2; ++i) {
+//            if (indirectTiles[i][row] <= -1) {
+//                rc.setIndicatorDot(new MapLocation(i * 2, row * 2), 255, 0, 0);
+//            } else if (indirectTiles[i][row] == 0) {
+//                rc.setIndicatorDot(new MapLocation(i * 2, row * 2), 0, 255, 0);
+//            } else if (indirectTiles[i][row] >= 1) {
+//                rc.setIndicatorDot(new MapLocation(i * 2, row * 2), 0, 0, 255);
+//            }
+//        }
     }
 
+    static int[] toCheckWalls = new int[20];
     void checkSharedUpdates(boolean bypass) throws GameActionException {
-        int[] toCheckWalls = new int[20];
         // check walls
         int firstDirty = rc.readSharedArray(42);
         int secondDirty = rc.readSharedArray(43);
 
-        if (bypass) {
-            firstDirty = 1023;
-            secondDirty = 1023;
-        }
+//        if (bypass) {
+//            firstDirty = 1023;
+//            secondDirty = 1023;
+//        }
 
         int updateCount = 0;
 
@@ -206,13 +217,14 @@ public class BabyRat extends Robot {
             } else {
                 System.out.println("Bypassing");
             }
+
             for (int i = 0; i < 10; i++) {
                 if ((firstDirty & (1 << i)) != 0) {
-                    toCheckWalls[updateCount] = i;
+                    toCheckWalls[updateCount] = 9-i;
                     updateCount++;
                 }
                 if ((secondDirty & (1 << i)) != 0) {
-                    toCheckWalls[updateCount] = 10 + i;
+                    toCheckWalls[updateCount] = 10 + 9-i;
                     updateCount++;
                 }
             }
@@ -226,17 +238,13 @@ public class BabyRat extends Robot {
         int idx = 0;
         while (updateCount > 0) {
             nextLocs = rc.readSharedArray(44 + toCheckWalls[updateCount - 1]);
-            idx = ((currentSlotMapping + toCheckWalls[updateCount - 1]) % modBase) * 10;
-            for (int i = 0; i < 10; i++) {
-                if (idx + i >= rc.getMapHeight() * rc.getMapWidth()) {
-                    System.out.println("Hit the end of thing");
-                    break;
-                }
-                if ((nextLocs & (1 << i)) != 0) {
-                    System.out.println("Updating indirects");
-                    indirectTiles[indexToX(idx + i) / 2][indexToY(idx + i) / 2] = -1;
-                }
-                idx++;
+            idx = ((currentSlotMapping + toCheckWalls[updateCount - 1] * 10) % modBase);
+            for (int i = 0; i < 10 && idx + i < totalNumSlots; i++) {
+                int x = indexToX(idx + i), y = indexToY(idx + i);
+                if (selfKnownIndirect[x][y]) continue;
+
+                int val = (nextLocs & (1 << (9-i))) != 0 ? -1 : 1;
+                indirectTiles[indexToX(idx + i)][indexToY(idx + i)] = val;
             }
             updateCount--;
         }

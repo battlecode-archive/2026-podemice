@@ -43,35 +43,6 @@ public class RatKing extends Robot {
             }
         }
 
-        // debug prints
-        /*
-        int row = rc.getRoundNum() % rc.getMapHeight();
-        for (int j = 0; j < rc.getMapWidth(); j++) {
-            if (directTiles[j][row] == -1) {
-                rc.setIndicatorDot(new MapLocation(j, row), 255, 0, 0);
-            } else if (directTiles[j][row] == 1) {
-                rc.setIndicatorDot(new MapLocation(j, row), 0, 0, 255);
-            } else {
-                rc.setIndicatorDot(new MapLocation(j, row), 0, 255, 0);
-            }
-        } */
-        
-        int row = (rc.getRoundNum() % rc.getMapHeight()) / 2;
-        for (int i = 0; i < rc.getMapWidth() / 2; ++i) {
-            if (indirectTiles[i][row] < -1) {
-                rc.setIndicatorDot(new MapLocation(i * 2, row * 2), 255, 0, 0);
-            } else if (indirectTiles[i][row] == 0) {
-                rc.setIndicatorDot(new MapLocation(i * 2, row * 2), 0, 0, 255);
-            } else if (indirectTiles[i][row] == 1) {
-                rc.setIndicatorDot(new MapLocation(i * 2, row * 2), 0, 255, 0);
-            }
-        }
-
-        for (int i = 0; i < mines.length; i++) {
-            if (mines[i] != 0)
-                rc.setIndicatorDot(new MapLocation((mines[i] >> 5) * 2, (mines[i] & 0x1F) * 2), 255, 0, 255);
-        }
-
         Direction away = ((lastSeenCat == null || rc.getRoundNum() - catTurn > 3) ? center : lastSeenCat.location).directionTo(rc.getLocation());
         Direction moveDir = Navigation.navigate(Util.addMultipleDir(rc.getLocation(), away, 10));
 
@@ -83,18 +54,72 @@ public class RatKing extends Robot {
 
         MapLocation closestEnemy = Cache.closestEnemy();
         if (rc.canAttack(closestEnemy)) rc.attack(closestEnemy);
+    }
 
+    void initTurn() throws GameActionException {
+        super.initTurn();
+    }
+
+    void endTurn() throws GameActionException {
+        rc.writeSharedArray(2, Util.encodePosition(rc.getLocation()));
+
+        // debug prints
+//        int row = rc.getRoundNum() % rc.getMapHeight();
+//        for (int j = 0; j < rc.getMapWidth(); j++) {
+//            if (directTiles[j][row] == -1) {
+//                rc.setIndicatorDot(new MapLocation(j, row), 255, 0, 0);
+//            } else if (directTiles[j][row] == 1) {
+//                rc.setIndicatorDot(new MapLocation(j, row), 0, 0, 255);
+//            } else {
+//                rc.setIndicatorDot(new MapLocation(j, row), 0, 255, 0);
+//            }
+//        }
+
+//        int row = (rc.getRoundNum() % rc.getMapHeight()) / 2;
+//        for (int i = 0; i < rc.getMapWidth() / 2; ++i) {
+//            if (indirectTiles[i][row] <= -1) {
+//                rc.setIndicatorDot(new MapLocation(i * 2, row * 2), 255, 0, 0);
+//            } else if (indirectTiles[i][row] == 0) {
+//                rc.setIndicatorDot(new MapLocation(i * 2, row * 2), 0, 255, 0);
+//            } else if (indirectTiles[i][row] >= 1) {
+//                rc.setIndicatorDot(new MapLocation(i * 2, row * 2), 0, 0, 255);
+//            }
+//        }
+
+        for (int i = 0; i < mines.length; i++) {
+            if (mines[i] != 0)
+                rc.setIndicatorDot(new MapLocation((mines[i] >> 5) * 2, (mines[i] & 0x1F) * 2), 255, 0, 255);
+        }
+
+        super.endTurn();
+
+        System.out.println("Before reading squeaks: " + Clock.getBytecodesLeft());
+        readSqueaks();
+
+        System.out.println("Before updating shared mines: " + Clock.getBytecodesLeft());
+        updateSharedMines();
+
+        System.out.println("Before updating shared walls: " + Clock.getBytecodesLeft());
+        updateSharedWalls();
+
+        System.out.println("After shared walls: " + Clock.getBytecodesLeft());
+
+        currentSlotMapping = ((20 * (rc.getRoundNum() - 1)) % modBase);
+    }
+
+    void readSqueaks() throws GameActionException {
         squeaks = rc.readSqueaks(rc.getRoundNum() - 1);
-        int sqk = 0;
+
         for (int i = 0; i < squeaks.length; i++) {
-            sqk = squeaks[i].getBytes();
+            int sqk = squeaks[i].getBytes();
             if ((sqk >> 30) == 1) {
                 // debug prints
                 System.out.println("Received Wall Squeak " + sqk);
+                boolean isWall = (sqk & (1 << 29)) == 0;
                 int p1 = (sqk >> 12) & 0xFFF;
                 int p2 = sqk & 0xFFF;
                 System.out.println("From points (" + (p1 >> 6) + "," + (p1 & 0x3F) + ") to (" + (p2 >> 6) + "," + (p2 & 0x3F) + ")");
-                updateKnownWallLine((sqk >> 12) & 0xFFF, sqk & 0xFFF);
+                updateKnownWallLine((sqk >> 12) & 0xFFF, sqk & 0xFFF, isWall);
             } else {
                 switch ((sqk >> 27) & 7) {
                     case 4:
@@ -115,22 +140,9 @@ public class RatKing extends Robot {
                     //    break;
                     default:
                         break;
-                }   
+                }
             }
-        }        
-
-        updateSharedMines();
-        updateSharedWalls();
-    }
-
-    void initTurn() throws GameActionException {
-        super.initTurn();
-    }
-
-    void endTurn() throws GameActionException {
-        rc.writeSharedArray(2, Util.encodePosition(rc.getLocation()));
-
-        currentSlotMapping = (20 * (rc.getRoundNum() - 1) % modBase);
+        }
     }
 
     void updateKnownMines(int location) throws GameActionException {
@@ -179,24 +191,18 @@ public class RatKing extends Robot {
         dirtyRatKingsMines = 0;
     }
 
-    void updateKnownWall(int x, int y) throws GameActionException {
-        System.out.println("Found Wall: " + x + "," + y);
-        if (directTiles[x][y] == -1) {
+    void updateKnownWall(int x, int y, boolean isWall) throws GameActionException {
+        int expected = isWall ? -1 : 1;
+        if (directTiles[x][y] == expected) {
             return;
         }
-        directTiles[x][y] = -1;
-        indirectTiles[x / 2][y / 2] -= 1;
 
-        if (indirectTiles[x / 2][y / 2] <= -2 /*||
-            y == rc.getMapHeight() - rc.getMapHeight() % 2 ||
-            x == rc.getMapHeight() - rc.getMapHeight() % 2*/ // bound checking uncomment later
-        ) {
-            updateIndices[updateCounts] = locationToIndex(x, y);
-            updateCounts++;
-        }
+        directTiles[x][y] = expected;
+        indirectTiles[x / 2][y / 2] += expected;
+        dirtyTwoByTwo[x / 2][y / 2] = true;
     }
 
-    void updateKnownWallLine(int wallStart, int wallEnd) throws GameActionException {
+    void updateKnownWallLine(int wallStart, int wallEnd, boolean isWall) throws GameActionException {
         int x1 = wallStart >> 6;
         int y1 = wallStart & 0x3F;
         int x2 = wallEnd >> 6;
@@ -204,70 +210,46 @@ public class RatKing extends Robot {
 
         // System.out.println("About to update known wall line: (" + x1 + "," + y1 + ") to (" + x2 + "," + y2 + ")");
 
-        int tmp = 0;
-
-        if (x1 == x2) {
-            if (y1 > y2) {
-                tmp = y1;
-                y1 = y2;
-                y2 = tmp;
-                tmp = x1;
-                x1 = x2;
-                x2 = tmp;
-            }
-            for (int i = y1; i <= y2; i++) {
-                updateKnownWall(x1, i);
-            }
-        } else if (y1 == y2) {
-            if (x1 > x2) {
-                tmp = y1;
-                y1 = y2;
-                y2 = tmp;
-                tmp = x1;
-                x1 = x2;
-                x2 = tmp;
-            }
-            for (int i = x1; i <= x2; i++) {
-                updateKnownWall(i, y1);
-            }
+        Direction dir = new MapLocation(x1, y1).directionTo(new MapLocation(x2, y2));
+        while (x1 != x2 || y1 != y2) {
+            updateKnownWall(x1, y1, isWall);
+            x1 += dir.dx;
+            y1 += dir.dy;
         }
+
+        updateKnownWall(x2, y2, isWall);
     }
 
     // doing 10 extra shared array reads, maybe can store this info to the class if bytecode is an issue
     void updateSharedWalls() throws GameActionException {
-        int[] toWrite = new int[20];
         int dirty = 0;
-        int idx = 0;
-        int mapIndex;
-        int arrIndex;
-        while (idx < updateCounts) {
-            mapIndex = updateIndices[idx];
-            if ((currentSlotMapping + 20 < modBase) ? (mapIndex / 10 >= currentSlotMapping && mapIndex / 10 <= (currentSlotMapping + 20)) : 
-                    (mapIndex  / 10 >= currentSlotMapping || mapIndex - 10 <= ((currentSlotMapping + 20) % modBase))) {
-                arrIndex = (mapIndex / 10 - currentSlotMapping);
-                if (mapIndex / 10 < currentSlotMapping) {
-                    arrIndex += modBase;
-                }
-                if (toWrite[arrIndex] == 0) {
-                    toWrite[arrIndex] = rc.readSharedArray(44 + arrIndex);
-                }
-                toWrite[arrIndex] |= 1 << (mapIndex % 10);
-                updateCounts--;
-                updateIndices[idx] = updateIndices[updateCounts];
-                dirty |= 1 << (arrIndex);
-            } else {
-                idx++;
+
+        for (int idx=currentSlotMapping; idx<currentSlotMapping+20*10; idx += 10) {
+            int trueMapping = idx % modBase;
+            int slot = 0;
+            boolean localDirty = false;
+            for (int i = trueMapping; i < trueMapping+10; i++) {
+                int x = indexToX(i);
+                int y = indexToY(i);
+
+                slot <<= 1;
+                if (i >= totalNumSlots) continue;
+                slot |= (indirectTiles[x][y] <= 0) ? 1 : 0; // <= 0 implies wall
+
+                if (dirtyTwoByTwo[x][y]) localDirty = true;
+                dirtyTwoByTwo[x][y] = false;
             }
+
+            dirty <<= 1;
+            dirty |= (localDirty ? 1 : 0);
+
+            // always write to array; there may be new spawns needing to read from it
+            rc.writeSharedArray(44+(idx-currentSlotMapping)/10, slot);
         }
+
         if (dirty > 0) {
-            System.out.println("Writing walls to shared array");
-            for (int i = 0; i < toWrite.length; ++i) {
-                if (toWrite[i] != 0) {
-                    rc.writeSharedArray(44 + i, toWrite[i]);
-                }
-            }
-            rc.writeSharedArray(42, dirty & 0x3FF);
-            rc.writeSharedArray(43, ((dirty >> 10) & 0x3FF));
+            rc.writeSharedArray(42, ((dirty >> 10) & 0x3FF));
+            rc.writeSharedArray(43, dirty & 0x3FF);
         } else {
             rc.writeSharedArray(42, 0);
             rc.writeSharedArray(43, 0);

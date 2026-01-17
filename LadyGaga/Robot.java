@@ -32,22 +32,27 @@ public abstract class Robot {
 
     static int indMaxWidth;
     static int currentSlotMapping;
-    static int modBase;
+    static int modBase, totalNumSlots;
 
     int[] cheeseMines = new int[16];
     Message[] squeaks;
 
     static int[][] directTiles = new int[60][60], indirectTiles = new int[30][30];
+    boolean[][] dirtyTwoByTwo = new boolean[30][30], selfKnownIndirect = new boolean[30][30];
 
     public Robot(RobotController rc) throws GameActionException {
-        this.rc = rc;
+        Robot.rc = rc;
         rng = new Random(rc.getID());
         center = new MapLocation(rc.getMapWidth() / 2, rc.getMapHeight() / 2);
         Navigation.initNav(rc, this);
 
         indMaxWidth = Math.ceilDiv(rc.getMapWidth(), 2);
-        modBase = Math.ceilDiv(rc.getMapWidth() * rc.getMapHeight() / 4, 10);
-        currentSlotMapping = (20 * (rc.getRoundNum() - 1) % modBase);
+        totalNumSlots = ((rc.getMapWidth()+1)/2) * ((rc.getMapHeight()+1)/2);
+        modBase = Math.ceilDiv(
+                totalNumSlots,
+                10
+        ) * 10;
+        currentSlotMapping = ((20 * (rc.getRoundNum() - 1)) % modBase);
     }
 
     abstract void play() throws GameActionException;
@@ -89,6 +94,12 @@ public abstract class Robot {
             if ((mi.isPassable() ? 1 : -1) != directTiles[ml.x][ml.y]) {
                 directTiles[ml.x][ml.y] = mi.isPassable() ? 1 : -1;
                 Navigation.BellmanFordNavigator.setPassable(ml, mi.isPassable());
+
+                if (!selfKnownIndirect[ml.x / 2][ml.y / 2]) indirectTiles[ml.x / 2][ml.y / 2] = 0;
+
+                indirectTiles[ml.x / 2][ml.y / 2] += mi.isPassable() ? 1 : -1;
+                dirtyTwoByTwo[ml.x / 2][ml.y / 2] = true;
+                selfKnownIndirect[ml.x / 2][ml.y / 2] = true;
             }
 
             if (mi.hasCheeseMine()) {
@@ -142,11 +153,11 @@ public abstract class Robot {
     }
 
     int indexToX(int index) {
-        return index % indMaxWidth * 2;
+        return index % indMaxWidth;
     }
 
     int indexToY(int index) {
-        return index / indMaxWidth * 2;
+        return index / indMaxWidth;
     }
 
     int locationToIndex(MapLocation loc) {

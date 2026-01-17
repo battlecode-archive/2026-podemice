@@ -54,7 +54,7 @@ public class Navigation {
         // 10 is a big number so hopefully won't happen accidentally
         if (outerStuckCnt >= 10 && rc.getType() != UnitType.RAT_KING) rc.disintegrate();
 
-        if (Util.distance(rc.getLocation(), lastTarget) <= 7 &&
+        if (rc.onTheMap(lastTarget) && Util.distance(rc.getLocation(), lastTarget) <= 7 &&
                 (rc.getRoundNum() > lastBFTry + 5 || rc.getRoundNum() <= lastBFSuccess + 3)) {
             lastBFTry = rc.getRoundNum();
 
@@ -72,7 +72,7 @@ public class Navigation {
             }
         }
 
-        if (Util.distance(rc.getLocation(), lastTarget) <= 15 &&
+        if (rc.onTheMap(lastTarget) && Util.distance(rc.getLocation(), lastTarget) <= 15 &&
                 (rc.getRoundNum() > lastBlurryBFTry + 5 || rc.getRoundNum() <= lastBlurryBFSuccess + 3)) {
             lastBlurryBFTry = rc.getRoundNum();
 
