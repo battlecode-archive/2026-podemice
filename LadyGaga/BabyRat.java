@@ -1,9 +1,6 @@
 package LadyGaga;
 
-import battlecode.common.Direction;
-import battlecode.common.GameActionException;
-import battlecode.common.MapLocation;
-import battlecode.common.RobotController;
+import battlecode.common.*;
 
 public class BabyRat extends Robot {
     int knownMines;
@@ -110,13 +107,13 @@ public class BabyRat extends Robot {
         if (rc.getRoundNum() % 2 == 0 && TargetManager.towersSeen > 0){
             msg |= (4 << 27);
 
-            MapLocation a = TargetManager.cheeseTowers[(TargetManager.towerPointer+7)%8].getMapLocation();
+            MapLocation a = TargetManager.nextRotatingCheeseTower();
             msg |= (a.x << 18) + (a.y << 12);
             slots_filled++;
         }
         if (rc.getRoundNum() % 2 == 0 && TargetManager.towersSeen >= 2){
             msg |= (4 << 24);
-            MapLocation a = TargetManager.cheeseTowers[(TargetManager.towerPointer+6)%8].getMapLocation();
+            MapLocation a = TargetManager.nextRotatingCheeseTower();
             msg |= (a.x << 6) + a.y;
             slots_filled++;
             System.out.println(msg);
@@ -236,7 +233,7 @@ public class BabyRat extends Robot {
         }
 
         int nextLocs;
-        int idx = 0;
+        int idx;
         while (updateCount > 0) {
             nextLocs = rc.readSharedArray(44 + toCheckWalls[updateCount - 1]);
             idx = ((currentSlotMapping + toCheckWalls[updateCount - 1] * 10) % modBase);
@@ -263,19 +260,14 @@ public class BabyRat extends Robot {
             for (int i = 0; i < 8; i++) {
                 if (((mineDirty & (4 << i)) >> (2 + i)) == 1) {
                     newMine = rc.readSharedArray(4 + i);
-                    found = false;
-                    for (int j = 0; j < cheeseMines.length; j++) {
-                        if (cheeseMines[j] == newMine) {
-                            found = true;
-                            break;
-                        }
-                    }
-                    if (!found && knownMines < 16) {
-                        cheeseMines[knownMines] = newMine;
-                        knownMines++;
-                    }
+                    if (newMine == 0) continue;
+
+                    MapLocation newMineLoc = new MapLocation((newMine >> 5) * 2, (newMine & 0x1F) * 2);
+                    TargetManager.recordCheeseTower(newMineLoc);
                 }
             }
         }
+
+        TargetManager.displayCheeseTowers();
     }
 }

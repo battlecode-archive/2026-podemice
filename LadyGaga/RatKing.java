@@ -75,16 +75,16 @@ public class RatKing extends Robot {
 //            }
 //        }
 
-        int row = (rc.getRoundNum() % rc.getMapHeight()) / 2;
-        for (int i = 0; i < rc.getMapWidth() / 2; ++i) {
-            if (indirectTiles[i][row] <= -1) {
-                rc.setIndicatorDot(new MapLocation(i * 2, row * 2), 255, 0, 0);
-            } else if (indirectTiles[i][row] == 0) {
-                rc.setIndicatorDot(new MapLocation(i * 2, row * 2), 0, 255, 0);
-            } else if (indirectTiles[i][row] >= 1) {
-                rc.setIndicatorDot(new MapLocation(i * 2, row * 2), 0, 0, 255);
-            }
-        }
+//        int row = (rc.getRoundNum() % rc.getMapHeight()) / 2;
+//        for (int i = 0; i < rc.getMapWidth() / 2; ++i) {
+//            if (indirectTiles[i][row] <= -1) {
+//                rc.setIndicatorDot(new MapLocation(i * 2, row * 2), 255, 0, 0);
+//            } else if (indirectTiles[i][row] == 0) {
+//                rc.setIndicatorDot(new MapLocation(i * 2, row * 2), 0, 255, 0);
+//            } else if (indirectTiles[i][row] >= 1) {
+//                rc.setIndicatorDot(new MapLocation(i * 2, row * 2), 0, 0, 255);
+//            }
+//        }
 
         for (int i = 0; i < mines.length; i++) {
             if (mines[i] != 0)
@@ -93,16 +93,16 @@ public class RatKing extends Robot {
 
         super.endTurn();
 
-        System.out.println("Before reading squeaks: " + Clock.getBytecodesLeft());
+//        System.out.println("Before reading squeaks: " + Clock.getBytecodesLeft());
         readSqueaks();
 
-        System.out.println("Before updating shared mines: " + Clock.getBytecodesLeft());
+//        System.out.println("Before updating shared mines: " + Clock.getBytecodesLeft());
         updateSharedMines();
 
-        System.out.println("Before updating shared walls: " + Clock.getBytecodesLeft());
+//        System.out.println("Before updating shared walls: " + Clock.getBytecodesLeft());
         updateSharedWalls();
 
-        System.out.println("After shared walls: " + Clock.getBytecodesLeft());
+//        System.out.println("After shared walls: " + Clock.getBytecodesLeft());
 
         currentSlotMapping = ((20 * (rc.getRoundNum() - 1)) % modBase);
     }

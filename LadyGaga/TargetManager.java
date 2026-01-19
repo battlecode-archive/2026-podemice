@@ -5,6 +5,8 @@ import battlecode.common.MapInfo;
 import battlecode.common.MapLocation;
 
 public class TargetManager {
+    static final int CHEESE_BUFFER_SIZE = 8;
+
     public enum Objective {
         EXPLORATION,
         CHEESE,
@@ -13,10 +15,10 @@ public class TargetManager {
         DANGER
     }
 
-    static MapInfo[] cheeseTowers = new MapInfo[8];
+    static MapLocation[] cheeseTowers = new MapLocation[CHEESE_BUFFER_SIZE];
     static MapLocation curTowerTarget = null;
     static int towerPointer = 0;
-    static int towersSeen = 0;
+    static int towersSeen = 0, rotTower = 0;
 
     static Objective curObjective;
 
@@ -46,29 +48,44 @@ public class TargetManager {
         }
     }
 
-    static void recordCheeseTower(MapInfo mi) {
+    static void recordCheeseTower(MapLocation ml) {
         for (int i=0; i<8; i++) {
-            if (mi.equals(cheeseTowers[(i+towerPointer) % 8])) return;
+            if (cheeseTowers[(i+towerPointer) % CHEESE_BUFFER_SIZE] != null && ml.distanceSquaredTo(
+                    cheeseTowers[(i+towerPointer) % CHEESE_BUFFER_SIZE]
+            ) <= 2) return;
         }
 
-        cheeseTowers[towerPointer++] = mi;
-        towerPointer %= 8;
-        towersSeen++;
+        cheeseTowers[towerPointer++] = ml;
+        towerPointer %= CHEESE_BUFFER_SIZE;
+
+        if (towersSeen < CHEESE_BUFFER_SIZE) towersSeen++;
     }
 
     static MapLocation closestCheeseTower(MapLocation from) throws GameActionException {
         int closest = -1, dist = Constants.INF;
 
-        for (int i=0; i<8; i++) {
+        for (int i=0; i<CHEESE_BUFFER_SIZE; i++) {
             if (cheeseTowers[i] == null) continue;
-            int myDist = cheeseTowers[i].getMapLocation().distanceSquaredTo(from);
+            int myDist = cheeseTowers[i].distanceSquaredTo(from);
             if (myDist < dist) {
                 closest = i;
                 dist = myDist;
             }
         }
 
-        return cheeseTowers[closest].getMapLocation();
+        return cheeseTowers[closest];
+    }
+
+    static MapLocation nextRotatingCheeseTower() {
+        if (towersSeen == 0) return null;
+        return cheeseTowers[(rotTower = (rotTower+1)%towersSeen)];
+    }
+
+    static void displayCheeseTowers() throws GameActionException {
+        for (int i=0; i<CHEESE_BUFFER_SIZE; i++) {
+            if (cheeseTowers[i] != null)
+                Robot.rc.setIndicatorDot(cheeseTowers[i], 255, 0, 255);
+        }
     }
 
     static MapLocation getTarget() throws GameActionException {

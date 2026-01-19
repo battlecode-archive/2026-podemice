@@ -113,13 +113,14 @@ public abstract class Robot {
             }
 
             if (mi.hasCheeseMine()) {
-                TargetManager.recordCheeseTower(mi);
+                TargetManager.recordCheeseTower(mi.getMapLocation());
             }
         }
         int afterMI = Clock.getBytecodesLeft();
         System.out.println("Bytecode use: " + (prevMI - afterMI));
 
         TargetManager.updateObjective();
+        System.out.println("Updated objective");
     }
 
     void endTurn() throws GameActionException {
