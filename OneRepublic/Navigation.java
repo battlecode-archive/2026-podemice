@@ -66,9 +66,12 @@ public class Navigation {
 
             if (BellmanFordNavigator.getBFDist(false, rc.getLocation()) != Constants.INF) {
                 dir = evaluateDirs(false);
-                rc.setIndicatorDot(rc.getLocation().add(dir), 128, 128, 255);
-                if (rc.canMove(dir)) lastBFSuccess = rc.getRoundNum();
-                return dir;
+
+                if (dir != null) {
+                    rc.setIndicatorDot(rc.getLocation().add(dir), 128, 128, 255);
+                    if (rc.canMove(dir)) lastBFSuccess = rc.getRoundNum();
+                    return dir;
+                }
             }
         }
 
@@ -84,9 +87,12 @@ public class Navigation {
 
             if (BellmanFordNavigator.getBFDist(true, rc.getLocation()) != Constants.INF) {
                 dir = evaluateDirs(true);
-                rc.setIndicatorDot(rc.getLocation().add(dir), 255, 128, 128);
-                if (rc.canMove(dir)) lastBlurryBFSuccess = rc.getRoundNum();
-                return dir;
+
+                if (dir != null) {
+                    rc.setIndicatorDot(rc.getLocation().add(dir), 255, 128, 128);
+                    if (rc.canMove(dir)) lastBlurryBFSuccess = rc.getRoundNum();
+                    return dir;
+                }
             }
         }
 
