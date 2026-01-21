@@ -41,8 +41,7 @@ public class MicroManager {
             attackPlusBait(loc.add(rc.getDirection().rotateRight()));
         }
 
-        if ((Robot.rc.getRawCheese() < 20 && Robot.rc.getGlobalCheese() < 500)
-                || Robot.rc.getRoundNum() - Robot.placeTrapTurn <= 2)
+        if (Robot.rc.getRawCheese() < 20 || Robot.rc.getRoundNum() - Robot.placeTrapTurn <= 2)
             return;
 
         RobotInfo[] nearEnemies = Robot.rc.senseNearbyRobots(-1, Robot.rc.getTeam().opponent());
@@ -73,11 +72,11 @@ public class MicroManager {
             return;
 
         if (rc.canAttack(loc.add(rc.getDirection()))) {
-            attackPlusBait(loc.add(rc.getDirection()));
+            rc.attack(loc.add(rc.getDirection()));
         } else if (rc.canAttack(loc.add(rc.getDirection().rotateLeft()))) {
-            attackPlusBait(loc.add(rc.getDirection().rotateLeft()));
+            rc.attack(loc.add(rc.getDirection().rotateLeft()));
         } else if (rc.canAttack(loc.add(rc.getDirection().rotateRight()))) {
-            attackPlusBait(loc.add(rc.getDirection().rotateRight()));
+            rc.attack(loc.add(rc.getDirection().rotateRight()));
         }
     }
 
@@ -131,6 +130,8 @@ public class MicroManager {
     }
 
     static void microRatMovement() throws GameActionException {
+        if (!rc.isMovementReady()) return;
+
         Direction bestDir = null;
         int bestScore = -Constants.INF;
         Direction bestShouldTurn = null;
@@ -147,20 +148,22 @@ public class MicroManager {
             Direction turnDir = null;
             if (closestEnemy.location.distanceSquaredTo(dest) <= 2) {
                 if (Util.ratCanAttack(closestEnemy, dest)) {
-                    score -= 1000;
+                    if (rc.getHealth() <= closestEnemy.health) score -= 1000;
+                    else if (rc.getHealth() >= closestEnemy.health + 10) score += 300;
                 } else if (Robot.rc.isActionReady() && (Robot.rc.canTurn()
-                        || Util.ratCanAttack(dest, Robot.rc.getDirection(), closestEnemy.location))){
-                    score += 500;
+                        || Util.ratCanAttack(dest, Robot.rc.getDirection(), closestEnemy.location))) {
+                    score += 800;
 
                     if (!Util.ratCanAttack(dest, Robot.rc.getDirection(), closestEnemy.location))
                         turnDir = dest.directionTo(closestEnemy.location);
                 }
-            } else if (Util.distance(closestEnemy.location, dest) > 2
-                    && Cache.enemyCacheSize <= Cache.allyCacheSize+1)  // encourage chasing
-                score -= 1000;
+            } else if (Cache.enemyCacheSize <= Cache.allyCacheSize) { // encourage chasing
+                score -= 10000 * dest.distanceSquaredTo(closestEnemy.location);
+            }
 
-            if (dir == Direction.CENTER && rc.isActionReady() && dest.distanceSquaredTo(closestEnemy.location) <= 2)
-                score += 400;
+            if (dir == Direction.CENTER && rc.isActionReady() && dest.distanceSquaredTo(closestEnemy.location) <= 2) {
+                score += 300;
+            }
 
             if (score > bestScore) {
                 bestDir = dir;
@@ -169,13 +172,17 @@ public class MicroManager {
             }
         }
 
-        if (rc.canMove(bestDir)) {
+        if (bestDir != Direction.CENTER && rc.canMove(bestDir)) {
             if (bestShouldTurn != Direction.CENTER && rc.canTurn() && bestShouldTurn != null
                     && !rc.getDirection().equals(bestDir) && !rc.getDirection().equals(bestShouldTurn))
                 rc.turn(bestShouldTurn);
 
             rc.move(bestDir);
 
+            if (bestShouldTurn != Direction.CENTER && rc.canTurn()
+                    && bestShouldTurn != null && !rc.getDirection().equals(bestShouldTurn))
+                rc.turn(bestShouldTurn);
+        } else {
             if (bestShouldTurn != Direction.CENTER && rc.canTurn()
                     && bestShouldTurn != null && !rc.getDirection().equals(bestShouldTurn))
                 rc.turn(bestShouldTurn);

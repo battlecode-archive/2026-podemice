@@ -53,8 +53,7 @@ public class ThrowMicroManager {
             }
         }
 
-//        bestThrowScore += Cache.getNumCloseEnemy(Robot.rc.getLocation()) * 10;
-        Debug.appendWord("Throw score: " + bestThrowScore + ",");
+        bestThrowScore += Cache.enemyCacheSize * 10;
 
         if (bestThrowScore >= 100 || Robot.rc.getRoundNum() - pickupTurn > 7 && bestThrowScore > -Constants.INF) {
             Robot.rc.turn(bestThrowDirection);
@@ -95,7 +94,7 @@ public class ThrowMicroManager {
 
             RobotInfo robotAt = Cache.robotAt(dest);
             if (robotAt != null) {
-                if (robotAt.team == Robot.rc.getTeam()) return -100 + dist;
+                if (robotAt.team == Robot.rc.getTeam()) return -300 + dist;
                 else if (robotAt.team == Team.NEUTRAL) return 200 - dist;
                 else return 500 - dist;
             }

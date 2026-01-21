@@ -190,6 +190,18 @@ public class Comms {
             int sqk = squeaks[i].getBytes();
             if (sqk == ~0) continue;
 
+            Cache.insertAlly(new RobotInfo(
+               squeaks[i].getSenderID(),
+               rc.getTeam(),
+               UnitType.BABY_RAT,
+               rc.getHealth(),
+               squeaks[i].getSource(),
+               Direction.CENTER,
+               0,
+               0,
+               null
+            ), squeaks[i].getRound());
+
             if ((sqk >> 30) == 1) {
                 boolean isWall = (sqk & (1 << 29)) == 0;
                 updateKnownWallLine((sqk >> 12) & 0xFFF, sqk & 0xFFF, isWall);

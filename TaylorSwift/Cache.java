@@ -1,5 +1,6 @@
 package TaylorSwift;
 
+import battlecode.common.GameActionException;
 import battlecode.common.MapLocation;
 import battlecode.common.RobotInfo;
 import battlecode.common.UnitType;
@@ -23,6 +24,10 @@ public class Cache {
     static int allyCacheSize = 0, enemyCacheSize = 0, catCacheSize = 0;
 
     static void insertAlly(RobotInfo ri) {
+        insertAlly(ri, Robot.rc.getRoundNum());
+    }
+
+    static void insertAlly(RobotInfo ri, int turn) {
         if (ri == null) return;
 
         int goodInsert = allyCachePtr;
@@ -31,7 +36,7 @@ public class Cache {
             RobotInfo cur = allyCache[id];
             if (cur != null && cur.getID() == ri.getID()) {
                 allyCache[id] = ri;
-                allyCacheTurn[id] = Robot.rc.getRoundNum();
+                allyCacheTurn[id] = turn;
                 return;
             } else if (cur == null) {
                 goodInsert = allyCachePtr;
@@ -41,11 +46,11 @@ public class Cache {
         if (allyCache[goodInsert] == null) allyCacheSize++;
         if (goodInsert == allyCachePtr) {
             allyCache[allyCachePtr] = ri;
-            allyCacheTurn[allyCachePtr++] = Robot.rc.getRoundNum();
+            allyCacheTurn[allyCachePtr++] = turn;
             allyCachePtr %= MAX_ALLY_CACHE_SIZE;
         } else {
             allyCache[goodInsert] = ri;
-            allyCacheTurn[goodInsert] = Robot.rc.getRoundNum();
+            allyCacheTurn[goodInsert] = turn;
         }
     }
 
@@ -258,5 +263,22 @@ public class Cache {
         }
 
         return null;
+    }
+
+    static void displayCache() throws GameActionException {
+        for (int i=MAX_ENEMY_CACHE_SIZE-1; i>=0; i--) {
+            if (enemyCache[i] != null)
+                Robot.rc.setIndicatorDot(enemyCache[i].location, 255, 0, 0);
+        }
+
+        for (int i=MAX_ALLY_CACHE_SIZE-1; i>=0; i--) {
+            if (allyCache[i] != null)
+                Robot.rc.setIndicatorDot(allyCache[i].location, 0, 255, 0);
+        }
+
+        for (int i=MAX_CAT_CACHE_SIZE-1; i>=0; i--) {
+            if (catCache[i] != null)
+                Robot.rc.setIndicatorDot(catCache[i].location, 0, 0, 255);
+        }
     }
 }

@@ -132,17 +132,17 @@ public class BabyRat extends Robot {
             randomTarget = Util.randomPoint();
         }
 
+        Debug.appendWord(Cache.enemyCacheSize + " " + Cache.allyCacheSize);
+
         super.endTurn();
         Comms.endTurn();
 
-        if (myDist(lastRatKingSeen) <= 16 || Cache.allyCacheSize >= 3) {
+        if (myDist(lastRatKingSeen) <= 16 || Cache.allyCacheSize >= 1) {
             // add cheese mines for now, complex prioritization logic later
             rc.squeak(Comms.constructSqueak());
         }
 
-        if (closeCat != null)
-            rc.setIndicatorDot(closeCat.location, 255, 128, 128);
-
+        Cache.displayCache();
         Comms.readSqueaks();
     }
 }

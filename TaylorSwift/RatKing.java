@@ -49,6 +49,22 @@ public class RatKing extends Robot {
         RobotInfo ri = Cache.closestEnemy();
         MapLocation closestEnemy = ri == null ? null : ri.location;
         if (rc.canAttack(closestEnemy)) rc.attack(closestEnemy);
+
+        if (rc.getGlobalCheese() < 100 && rc.isActionReady()) {
+            nearMapInfo = rc.senseNearbyMapInfos();
+            closestCheese = null;
+            for (int i=nearMapInfo.length-1; i>=0; i--) {
+                if (nearMapInfo[i].getCheeseAmount() > 0) {
+                    if (closestCheese == null ||
+                            myDist(closestCheese) > myDist(nearMapInfo[i].getMapLocation())) {
+                        closestCheese = nearMapInfo[i].getMapLocation();
+                    }
+                }
+            }
+
+            if (closestCheese != null && rc.canPickUpCheese(closestCheese))
+                rc.pickUpCheese(closestCheese);
+        }
     }
 
     void initTurn() throws GameActionException {

@@ -21,9 +21,11 @@ public class TargetManager {
     static MapLocation curTowerTarget = null;
     static int towerPointer = 0;
     static int towersSeen = 0, rotTower = 0;
-    static int blockTurn;
 
     static Objective curObjective;
+
+    static int lastBFSuccess = -Constants.INF;
+    static MapLocation lastBFTarget = null;
 
 
     // called in initTurn()
@@ -38,11 +40,7 @@ public class TargetManager {
             return;
         }
 
-
-        boolean blockEnemy = blockedEnemy();
-        if (blockEnemy) blockTurn = Robot.rc.getRoundNum();
-
-        if (Cache.enemyCacheSize > 0 && Robot.rc.getRoundNum() > blockTurn + 3) {
+        if (Cache.enemyCacheSize > 0 && !blockedEnemy()) {
             curObjective = Objective.ATTACK_RAT;
         } else
             if (Robot.closeCat != null &&
@@ -75,26 +73,19 @@ public class TargetManager {
     static boolean blockedEnemy() throws GameActionException {
         RobotInfo ri = Cache.closestEnemy();
         if (ri == null) return false;
+
         MapLocation target = ri.location;
+        if (lastBFTarget == null || target.distanceSquaredTo(lastBFTarget) > 2) {
+            lastBFTarget = target;
+            lastBFSuccess = -Constants.INF;
+        }
 
-        Direction dir = Robot.rc.getLocation().directionTo(target);
+        Navigation.BellmanFordNavigator.clearInvalids(false, Robot.rc.getLocation());
+        if (Robot.rc.getRoundNum() > lastBFSuccess + 3) { // don't reuse previous result
+            Navigation.BellmanFordNavigator.navigate(Robot.rc.getLocation(), lastBFTarget);
+        }
 
-        MapLocation l = Robot.rc.getLocation().add(dir);
-        if (Robot.rc.onTheMap(l)
-                && !(Robot.rc.canSenseLocation(l) && !Robot.rc.sensePassability(l))
-                && Robot.directTiles[l.x][l.y] != -1) return false;
-
-        l = Robot.rc.getLocation().add(dir.rotateRight());
-        if (Robot.rc.onTheMap(l)
-                && !(Robot.rc.canSenseLocation(l) && !Robot.rc.sensePassability(l))
-                && Robot.directTiles[l.x][l.y] != -1) return false;
-
-        l = Robot.rc.getLocation().add(dir.rotateLeft());
-        if (Robot.rc.onTheMap(l)
-                && !(Robot.rc.canSenseLocation(l) && !Robot.rc.sensePassability(l))
-                && Robot.directTiles[l.x][l.y] != -1) return false;
-
-        return true;
+        return Navigation.BellmanFordNavigator.getBFDist(false, Robot.rc.getLocation()) == Constants.INF;
     }
 
     static MapLocation closestCheeseTower(MapLocation from) throws GameActionException {
