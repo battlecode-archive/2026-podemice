@@ -145,7 +145,7 @@ public class Navigation {
 
             int score = -dist * 1000 - dest.distanceSquaredTo(lastTarget);
             if (Robot.closeCat != null && Util.canCatSee(Robot.closeCat, dest))
-                score -= 30000;
+                score -= 30000 - Robot.closeCat.location.distanceSquaredTo(dest) * 100;
 
             if (Robot.closeCat == null)
                 score += Cache.getNumCloseAlly(dest) * 50;
@@ -180,7 +180,7 @@ public class Navigation {
 
             int score = -dest.distanceSquaredTo(lastTarget) * 50;
             if (Robot.closeCat != null && Util.canCatSee(Robot.closeCat, dest))
-                score -= 30000;
+                score -= 30000 - Robot.closeCat.location.distanceSquaredTo(dest) * 100;
 
             if (Robot.closeCat == null)
                 score += Cache.getNumCloseAlly(dest) * 50;

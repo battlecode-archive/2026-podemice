@@ -86,12 +86,7 @@ public class BabyRat extends Robot {
     void initTurn() throws GameActionException {
         super.initTurn();
 
-        if (initialChecks < 5) {
-            Comms.checkSharedUpdates(true);
-            initialChecks++;
-        } else {
-            Comms.checkSharedUpdates(false);
-        }
+        Comms.checkSharedUpdates(false);
 
         MapLocation ratKing = Util.decodePosition(rc.readSharedArray(2));
         if (ratKing.distanceSquaredTo(lastRatKingSeen) >= 16 || rc.getLocation().distanceSquaredTo(lastRatKingSeen) <= 16)

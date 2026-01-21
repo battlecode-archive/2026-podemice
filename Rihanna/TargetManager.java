@@ -1,7 +1,6 @@
 package Rihanna;
 
-import battlecode.common.GameActionException;
-import battlecode.common.MapLocation;
+import battlecode.common.*;
 
 public class TargetManager {
     static final int CHEESE_BUFFER_SIZE = 8;
@@ -19,6 +18,7 @@ public class TargetManager {
     static MapLocation curTowerTarget = null;
     static int towerPointer = 0;
     static int towersSeen = 0, rotTower = 0;
+    static int blockTurn;
 
     static Objective curObjective;
 
@@ -36,7 +36,10 @@ public class TargetManager {
         }
 
 
-        if (Cache.enemyCacheSize > 0) {
+        boolean blockEnemy = blockedEnemy();
+        if (blockEnemy) blockTurn = Robot.rc.getRoundNum();
+
+        if (Cache.enemyCacheSize > 0 && Robot.rc.getRoundNum() > blockTurn + 3) {
             curObjective = Objective.ATTACK_RAT;
         } else
             if (Robot.closeCat != null &&
@@ -64,6 +67,30 @@ public class TargetManager {
         towerPointer %= CHEESE_BUFFER_SIZE;
 
         if (towersSeen < CHEESE_BUFFER_SIZE) towersSeen++;
+    }
+
+    static boolean blockedEnemy() throws GameActionException {
+        MapLocation target = Cache.closestEnemy();
+        if (target == null) return false;
+
+        Direction dir = Robot.rc.getLocation().directionTo(target);
+
+        MapLocation l = Robot.rc.getLocation().add(dir);
+        if (Robot.rc.onTheMap(l)
+                && !(Robot.rc.canSenseLocation(l) && !Robot.rc.sensePassability(l))
+                && Robot.directTiles[l.x][l.y] != -1) return false;
+
+        l = Robot.rc.getLocation().add(dir.rotateRight());
+        if (Robot.rc.onTheMap(l)
+                && !(Robot.rc.canSenseLocation(l) && !Robot.rc.sensePassability(l))
+                && Robot.directTiles[l.x][l.y] != -1) return false;
+
+        l = Robot.rc.getLocation().add(dir.rotateLeft());
+        if (Robot.rc.onTheMap(l)
+                && !(Robot.rc.canSenseLocation(l) && !Robot.rc.sensePassability(l))
+                && Robot.directTiles[l.x][l.y] != -1) return false;
+
+        return true;
     }
 
     static MapLocation closestCheeseTower(MapLocation from) throws GameActionException {
