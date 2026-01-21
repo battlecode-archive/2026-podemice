@@ -1,4 +1,4 @@
-package U2.TaylorSwift;
+package U2;
 
 import battlecode.common.Direction;
 import battlecode.common.MapLocation;
