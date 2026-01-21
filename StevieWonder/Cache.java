@@ -150,7 +150,11 @@ public class Cache {
         return -1;
     }
 
-    static MapLocation closestEnemy() {
+    static RobotInfo closestEnemy() {
+        return closestEnemy(Robot.rc.getLocation());
+    }
+
+    static RobotInfo closestEnemy(MapLocation from) {
         RobotInfo bestInfo = null;
         MapLocation best = null;
         UnitType type = null;
@@ -166,15 +170,8 @@ public class Cache {
                     health = enemyCache[i].health;
                     dist = Robot.myDist(best);
                 }
-                else if (enemyCache[i].carryingRobot != null && bestInfo.carryingRobot == null) {
-                    bestInfo = enemyCache[i];
-                    best = enemyCache[i].location;
-                    type = enemyCache[i].type;
-                    health = enemyCache[i].health;
-                    dist = Robot.myDist(best);
-                }
                 else if (!enemyCache[i].type.equals(type)) {
-                    if (type == UnitType.BABY_RAT) {
+                    if (type == UnitType.RAT_KING) {
                         bestInfo = enemyCache[i];
                         best = enemyCache[i].location;
                         type = enemyCache[i].type;
@@ -182,8 +179,15 @@ public class Cache {
                         dist = Robot.myDist(best);
                     }
                 }
-                else if (dist >= (localDist = Robot.myDist(enemyCache[i].location))) {
-                    if (dist > localDist || health > enemyCache[i].health) {
+                else if (dist >= (localDist = from.distanceSquaredTo(enemyCache[i].location))) {
+                    if (enemyCache[i].carryingRobot != null && bestInfo.carryingRobot == null) {
+                        bestInfo = enemyCache[i];
+                        best = enemyCache[i].location;
+                        type = enemyCache[i].type;
+                        health = enemyCache[i].health;
+                        dist = Robot.myDist(best);
+                    }
+                    else if (dist > localDist || health > enemyCache[i].health) {
                         bestInfo = enemyCache[i];
                         best = enemyCache[i].location;
                         type = enemyCache[i].type;
@@ -194,7 +198,7 @@ public class Cache {
             }
         }
 
-        return best;
+        return bestInfo;
     }
 
     static int getNumCloseEnemy(MapLocation loc) {

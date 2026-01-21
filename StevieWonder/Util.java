@@ -31,6 +31,23 @@ public class Util {
         return loc.isAdjacentTo(cat);
     }
 
+    static boolean ratCanAttack(RobotInfo rat, MapLocation loc) {
+        MapLocation rLoc = rat.location;
+        if (rLoc.distanceSquaredTo(loc) > 2) return false;
+
+        return rLoc.add(rat.direction).equals(loc)
+                || rLoc.add(rat.direction.rotateLeft()).equals(loc)
+                || rLoc.add(rat.direction.rotateRight()).equals(loc);
+    }
+
+    static boolean ratCanAttack(MapLocation rLoc, Direction rDir, MapLocation loc) {
+        if (rLoc.distanceSquaredTo(loc) > 2) return false;
+
+        return rLoc.add(rDir).equals(loc)
+                || rLoc.add(rDir.rotateLeft()).equals(loc)
+                || rLoc.add(rDir.rotateRight()).equals(loc);
+    }
+
     static boolean canCatSee(RobotInfo cat, MapLocation loc) {
         double x1 = cat.direction.dx, y1 = cat.direction.dy;
         double x2 = loc.x - cat.location.x - 0.5, y2 = loc.y - cat.location.y - 0.5;

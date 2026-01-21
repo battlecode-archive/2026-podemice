@@ -1,8 +1,6 @@
 package StevieWonder;
 
-import battlecode.common.Direction;
-import battlecode.common.GameActionException;
-import battlecode.common.MapLocation;
+import battlecode.common.*;
 
 public class TargetManager {
     static final int CHEESE_BUFFER_SIZE = 8;
@@ -72,8 +70,9 @@ public class TargetManager {
     }
 
     static boolean blockedEnemy() throws GameActionException {
-        MapLocation target = Cache.closestEnemy();
-        if (target == null) return false;
+        RobotInfo ri = Cache.closestEnemy();
+        if (ri == null) return false;
+        MapLocation target = ri.location;
 
         Direction dir = Robot.rc.getLocation().directionTo(target);
 
@@ -134,7 +133,7 @@ public class TargetManager {
             }
             case ATTACK_RAT -> {
                 if (Robot.closestSensedEnemy != null) return Robot.closestSensedEnemy.location.add(Robot.closestSensedEnemy.direction.opposite());
-                else return Cache.closestEnemy();
+                else return Cache.closestEnemy().location;
             }
             case CHEESE -> {
                 if (Robot.closestCheese != null) {

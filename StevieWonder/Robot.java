@@ -44,6 +44,7 @@ public abstract class Robot {
         center = new MapLocation(rc.getMapWidth() / 2, rc.getMapHeight() / 2);
         Navigation.initNav(rc, this);
         Comms.init(rc);
+        MicroManager.init(rc);
     }
 
     abstract void play() throws GameActionException;

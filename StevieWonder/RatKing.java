@@ -1,9 +1,6 @@
 package StevieWonder;
 
-import battlecode.common.Direction;
-import battlecode.common.GameActionException;
-import battlecode.common.MapLocation;
-import battlecode.common.RobotController;
+import battlecode.common.*;
 
 public class RatKing extends Robot {
 
@@ -22,7 +19,8 @@ public class RatKing extends Robot {
         bonusSpawn += rc.getGlobalCheese() / 100;
 
         if (rc.getCurrentRatCost() < 30 + bonusSpawn) {
-            MapLocation closestEnemy = Cache.closestEnemy();
+            RobotInfo ri = Cache.closestEnemy();
+            MapLocation closestEnemy = ri == null ? null : ri.location;
             Direction dir = closestEnemy != null ? rc.getLocation().directionTo(closestEnemy) : rc.getLocation().directionTo(center);
             if (dir == Direction.CENTER) dir = rc.getDirection();
             for (int i=7; i>=0; i--) {
@@ -48,7 +46,8 @@ public class RatKing extends Robot {
         MovementManager.move(moveDir);
         MicroManager.tryBlockCat(true);
 
-        MapLocation closestEnemy = Cache.closestEnemy();
+        RobotInfo ri = Cache.closestEnemy();
+        MapLocation closestEnemy = ri == null ? null : ri.location;
         if (rc.canAttack(closestEnemy)) rc.attack(closestEnemy);
     }
 

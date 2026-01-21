@@ -1,9 +1,6 @@
 package StevieWonder;
 
-import battlecode.common.Direction;
-import battlecode.common.GameActionException;
-import battlecode.common.MapLocation;
-import battlecode.common.RobotController;
+import battlecode.common.*;
 
 public class BabyRat extends Robot {
     int knownMines;
@@ -24,13 +21,16 @@ public class BabyRat extends Robot {
 
     void play() throws GameActionException {
 //        System.out.println("Starting slot index: " + currentSlotMapping);
-        Direction moveDir;
+        Direction moveDir = null;
         MapLocation target = TargetManager.getTarget();
         if (target != null) roundTarget = target;
 
 //        Debug.appendWord("Selected target. ");
 
         if (TargetManager.curObjective == TargetManager.Objective.ATTACK_RAT || rc.getCarrying() != null) {
+            if (TargetManager.curObjective == TargetManager.Objective.ATTACK_RAT)
+                MicroManager.microRatMovement();
+
             ThrowMicroManager.tryPickup();
             ThrowMicroManager.tryThrow();
             MicroManager.tryAttackTrap();
@@ -40,7 +40,9 @@ public class BabyRat extends Robot {
 
 //        Debug.appendWord("Micro 1. ");
 
-        moveDir = Navigation.navigate(roundTarget);
+        if (TargetManager.curObjective != TargetManager.Objective.ATTACK_RAT)
+            moveDir = Navigation.navigate(roundTarget);
+
         if (rc.onTheMap(roundTarget)) rc.setIndicatorDot(roundTarget, 0, 255, 255);
 
 //        Debug.appendWord("Nav. ");
@@ -48,6 +50,7 @@ public class BabyRat extends Robot {
         if (TargetManager.curObjective == TargetManager.Objective.ATTACK_RAT) {
             ThrowMicroManager.tryPickup();
             MicroManager.tryAttackTrap();
+            MicroManager.microRatMovement();
         } else if (TargetManager.curObjective == TargetManager.Objective.DANGER) {
             MicroManager.tryAttackCat();
             MicroManager.tryBlockCat(false);
@@ -65,19 +68,28 @@ public class BabyRat extends Robot {
             rc.transferCheese(rc.getLocation().add(rc.getDirection()), rc.getRawCheese());
         }
 
-        MovementManager.move(moveDir);
-        MicroManager.tryDirtFillup();
+        if (TargetManager.curObjective != TargetManager.Objective.ATTACK_RAT) {
+            MovementManager.move(moveDir);
+            MicroManager.tryDirtFillup();
+        }
 
         if (TargetManager.curObjective == TargetManager.Objective.DANGER) {
             if (rc.canTurn()) rc.turn(rc.getLocation().directionTo(closeCat.location));
         } else if (rc.canTurn() && TargetManager.curObjective == TargetManager.Objective.RETREAT) {
-            MapLocation closest = Cache.closestEnemy();
+            MapLocation closest = Cache.closestEnemy().location;
             if (closest != null) rc.turn(rc.getLocation().directionTo(closest));
         } else if (rc.canTurn() && TargetManager.curObjective != TargetManager.Objective.ATTACK_RAT) {
             if (switchDir % 2 == 0) rc.turn(rc.getDirection().rotateRight());
             else rc.turn(rc.getDirection().rotateLeft());
 
             switchDir++;
+        } else if (rc.canTurn()) {
+            RobotInfo ri = Cache.closestEnemy();
+            if (ri != null) {
+                Direction dir = rc.getLocation().directionTo(ri.location);
+                if (!rc.getDirection().equals(dir))
+                    rc.turn(dir);
+            }
         }
 
 //        Debug.appendWord("Ended play. ");
