@@ -100,7 +100,15 @@ public class BabyRat extends Robot {
 
         Comms.checkSharedUpdates(false);
 
-        MapLocation ratKing = Util.decodePosition(rc.readSharedArray(2));
+        MapLocation ratKing = null;
+        for (int i=13; i<18; i++) {
+            int val = rc.readSharedArray(i);
+            if (val != 0) {
+                MapLocation loc = Util.decodePosition(val);
+                if (ratKing == null || myDist(loc) < myDist(ratKing))
+                    ratKing = loc;
+            }
+        }
         if (ratKing.distanceSquaredTo(lastRatKingSeen) >= 16 || rc.getLocation().distanceSquaredTo(lastRatKingSeen) <= 16)
             lastRatKingSeen = ratKing;
 
@@ -135,7 +143,6 @@ public class BabyRat extends Robot {
         Debug.appendWord(Cache.enemyCacheSize + " " + Cache.allyCacheSize);
 
         super.endTurn();
-        Comms.endTurn();
 
         if (myDist(lastRatKingSeen) <= 16 || Cache.allyCacheSize >= 1) {
             // add cheese mines for now, complex prioritization logic later
@@ -144,5 +151,13 @@ public class BabyRat extends Robot {
 
         Cache.displayCache();
         Comms.readSqueaks();
+
+        Comms.endTurn();
+
+        if (TargetManager.curObjective == TargetManager.Objective.BUILD_RAT_KING
+                && rc.canBecomeRatKing() && myDist(roundTarget) <= 4) {
+            rc.becomeRatKing();
+            RobotPlayer.r = new RatKing(rc);
+        }
     }
 }

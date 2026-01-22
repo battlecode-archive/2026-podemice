@@ -3,18 +3,36 @@ package U2;
 import battlecode.common.*;
 
 public class RatKing extends Robot {
+    static boolean trueRatKing = false;
+    static boolean tryToBuild = false;
+    static int ratKingsAlive = 1;
+    static int myIndex = 17;
+
 
     public RatKing(RobotController rc) throws GameActionException {
         super(rc);
+
+        if (rc.getRoundNum() <= 2) trueRatKing = true;
+        rc.writeSharedArray(18, 0);
+        rc.writeSharedArray(20, rc.readSharedArray(20)+1);
+        ratKingsAlive = rc.readSharedArray(20);
+        System.out.println("Wrote rat king!");
+
+        for (int i=13; i<18; i++) {
+            if (rc.readSharedArray(i) == 0) {
+                myIndex = i;
+                break;
+            }
+        }
     }
 
     void play() throws GameActionException {
 //        System.out.println("Starting slot index: " + currentSlotMapping);
         int bonusSpawn = 0;
         if (Cache.enemyCacheSize > 0 && (
-                Cache.allyCacheSize - Cache.enemyCacheSize < 2
+                Cache.allyCacheSize - Cache.enemyCacheSize < 0
                 || Cache.enemyCacheSize == Cache.MAX_ENEMY_CACHE_SIZE)
-        ) bonusSpawn += 20;
+        ) bonusSpawn += 30;
 
         bonusSpawn += rc.getGlobalCheese() / 100;
 
@@ -65,22 +83,69 @@ public class RatKing extends Robot {
             if (closestCheese != null && rc.canPickUpCheese(closestCheese))
                 rc.pickUpCheese(closestCheese);
         }
+
+        if (trueRatKing) {
+            if (rc.getGlobalCheese() >= 2500 * ratKingsAlive && rc.getRoundNum() > 50
+                    && !tryToBuild && TargetManager.towersSeen > ratKingsAlive) {
+                MapLocation target = TargetManager.getNthClosestTower(Robot.rc.getLocation(), ratKingsAlive+1);
+                rc.writeSharedArray(18, ((target.x / 2) << 5) | (target.y / 2));
+                tryToBuild = true;
+            } else if (tryToBuild && rc.readSharedArray(18) == 0) {
+                tryToBuild = false;
+            }
+        }
     }
 
     void initTurn() throws GameActionException {
         super.initTurn();
+
+        if (RobotPlayer.turnCount > 10)
+            updateAlive();
+        ratKingsAlive = rc.readSharedArray(20);
     }
 
     void endTurn() throws GameActionException {
-        rc.writeSharedArray(2, Util.encodePosition(rc.getLocation()));
+        rc.writeSharedArray(myIndex, Util.encodePosition(rc.getLocation()));
 
         super.endTurn();
 
         Comms.readSqueaks();
 
-        Comms.updateSharedMines();
-        Comms.updateSharedWalls();
+        if (trueRatKing) {
+            Comms.updateSharedMines();
+            Comms.updateSharedWalls();
+        }
 
         Comms.endTurn();
+    }
+
+    void updateAlive() throws GameActionException {
+        int val = rc.readSharedArray(19);
+//        System.out.println(val);
+
+        for (int i=0; i<5; i++) {
+            if (rc.readSharedArray(13+i) == 0) continue;
+
+            int perceivedTurn = (val >> (i * 2)) & 0x3;
+            if (((rc.getRoundNum() % 4) - perceivedTurn + 4) % 4 == 3) {
+                System.out.println("Rat king has died");
+                rc.writeSharedArray(13+i, 0);
+                rc.writeSharedArray(20, rc.readSharedArray(20)-1);
+
+                if (i == 0) {   // replace original rat king
+                    trueRatKing = true;
+                    rc.writeSharedArray(myIndex, 0);
+                    myIndex = 13;
+                    if (rc.readSharedArray(18) != 0) tryToBuild = true;
+                }
+            }
+        }
+
+        val &= ~(0x3 << ((myIndex - 13) * 2));
+        val |= ((rc.getRoundNum() % 4) << ((myIndex - 13) * 2));
+//        System.out.println("MASK: " + ((0x3 << ((myIndex - 13) * 2))));
+//        System.out.println("ROUND: " + ((rc.getRoundNum() % 4) << ((myIndex - 13) * 2)));
+
+        rc.writeSharedArray(19, val);
     }
 }

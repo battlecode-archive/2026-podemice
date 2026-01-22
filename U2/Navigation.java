@@ -148,8 +148,11 @@ public class Navigation {
                 score -= 30000 - Robot.closeCat.location.distanceSquaredTo(dest) * 100;
 
             if (Robot.closeCat == null)
-                score += Cache.getNumCloseAlly(dest) * 50;
+                score += Cache.getNumCloseAlly(dest) * 100;
             score -= Cache.getNumCloseEnemy(dest) * 300;
+
+            if (dir.dx != 0 && dir.dy != 0)
+                score += 400;
 
             if (score > bestScore) {
                 desiredDir = dir;
@@ -184,6 +187,9 @@ public class Navigation {
 
             if (Robot.closeCat == null)
                 score -= Cache.getNumCloseAlly(dest) * 50;
+
+            if (dir.dx != 0 && dir.dy != 0)
+                score += 400;
 
             if (score > bestScore) {
                 desiredDir = dir;

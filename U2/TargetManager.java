@@ -13,7 +13,8 @@ public class TargetManager {
         RETURN,
         ATTACK_RAT,
         DANGER,
-        RETREAT
+        RETREAT,
+        BUILD_RAT_KING
     }
 
     static MapLocation[] cheeseTowers = new MapLocation[CHEESE_BUFFER_SIZE];
@@ -30,6 +31,11 @@ public class TargetManager {
     // called in initTurn()
     static void updateObjective() throws GameActionException {
         if (curObjective == Objective.RETURN && Robot.rc.getRawCheese() == 0) {
+            if (Robot.rc.readSharedArray(18) != 0) {
+                curObjective = Objective.BUILD_RAT_KING;
+                return;
+            }
+
             Robot.randomTarget = Util.randomPoint();
             curObjective = Objective.EXPLORATION;
             if (towerPointer > 0) {
@@ -48,6 +54,8 @@ public class TargetManager {
         } else
             if (Robot.rc.getRawCheese() >= (Robot.rc.getMapWidth() + Robot.rc.getMapHeight()) / 2) {
             curObjective = Objective.RETURN;
+        } else if (curObjective == Objective.BUILD_RAT_KING && Robot.rc.readSharedArray(18) != 0) {
+            curObjective = Objective.BUILD_RAT_KING;
         } else if (towersSeen > 0 && curObjective != Objective.EXPLORATION) {
             if (curObjective != Objective.CHEESE) curTowerTarget = turnAlignedCheeseTower();
             curObjective = Objective.CHEESE;
@@ -168,8 +176,33 @@ public class TargetManager {
             case RETURN -> {
                 return Robot.lastRatKingSeen;
             }
+            case BUILD_RAT_KING -> {
+                int val = Robot.rc.readSharedArray(18);
+                return new MapLocation((val >> 5) * 2, (val & 0x1F) * 2);
+            }
         }
 
         return null;
+    }
+
+    static MapLocation getNthClosestTower(MapLocation from, int n) {
+        MapLocation[] tiers = new MapLocation[n];
+        for (int i=CHEESE_BUFFER_SIZE-1; i>=0; i--) {
+            MapLocation tower = cheeseTowers[i];
+            if (tower == null) continue;
+
+            for (int j=0; j<n; j++) {
+                if (tiers[j] == null) {
+                    tiers[j] = tower;
+                    break;
+                } else if (tiers[j].distanceSquaredTo(from) > tower.distanceSquaredTo(from)) {
+                    MapLocation swap = tiers[j];
+                    tiers[j] = tower;
+                    tower = swap;
+                }
+            }
+        }
+
+        return tiers[n-1];
     }
 }

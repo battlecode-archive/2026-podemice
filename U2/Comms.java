@@ -30,29 +30,28 @@ public class Comms {
     }
 
     static int constructSqueak() throws GameActionException {
-//        if (TargetManager.curObjective == TargetManager.Objective.ATTACK_RAT) {
-//            int id = Cache.randomEnemy();
-//            if (id == -1) return ~0;
-//            return constructEnemySqueak(Cache.enemyCache[id], Cache.enemyCacheTurn[id]);
-//        }
+        if (rc.getRoundNum() % 2 == 0 && TargetManager.curObjective == TargetManager.Objective.ATTACK_RAT) {
+            int id = Cache.randomEnemy();
+            if (id != -1) return constructEnemySqueak(Cache.enemyCache[id], Cache.enemyCacheTurn[id]);
+        }
 
         int msg = 0;
         int slots_filled = 0;
-        if (rc.getRoundNum() % 2 == 0 && TargetManager.towersSeen > 0){
+        if (rc.getRoundNum() % 3 == 0 && TargetManager.towersSeen > 0){
             msg |= (4 << 27);
 
             MapLocation a = TargetManager.nextRotatingCheeseTower();
             msg |= (a.x << 18) + (a.y << 12);
             slots_filled++;
         }
-        if (rc.getRoundNum() % 2 == 0 && TargetManager.towersSeen >= 2){
+        if (rc.getRoundNum() % 3 == 0 && TargetManager.towersSeen >= 2){
             msg |= (4 << 24);
             MapLocation a = TargetManager.nextRotatingCheeseTower();
             msg |= (a.x << 6) + a.y;
             slots_filled++;
 //            System.out.println(msg);
         }
-        if (rc.getRoundNum() % 2 == 0 && slots_filled < 2 && Robot.closeCat != null) {
+        if (rc.getRoundNum() % 3 == 0 && slots_filled < 2 && Robot.closeCat != null) {
             msg += (3 << (27 - (3 * slots_filled)));
             MapLocation a = Robot.closeCat.getLocation();
             msg |= (a.x << (18 - (12*slots_filled))) + (a.y << (12 - (12*slots_filled)));
@@ -221,9 +220,9 @@ public class Comms {
                         break;
                 }
             } else if ((sqk & 0xC0000000) == 0x80000000) {
-//                RobotInfo ri = readEnemySqueak(sqk);
-//                if (TargetManager.curObjective == TargetManager.Objective.ATTACK_RAT)
-//                    Cache.insertEnemy(ri, squeaks[i].getRound() - (sqk & 0x7));
+                RobotInfo ri = readEnemySqueak(sqk);
+                if (TargetManager.curObjective == TargetManager.Objective.ATTACK_RAT)
+                    Cache.insertEnemy(ri, squeaks[i].getRound() - (sqk & 0x7));
             }
         }
     }

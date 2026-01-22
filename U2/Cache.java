@@ -176,7 +176,7 @@ public class Cache {
                     dist = Robot.myDist(best);
                 }
                 else if (!enemyCache[i].type.equals(type)) {
-                    if (type == UnitType.RAT_KING) {
+                    if (type == UnitType.BABY_RAT) {
                         bestInfo = enemyCache[i];
                         best = enemyCache[i].location;
                         type = enemyCache[i].type;

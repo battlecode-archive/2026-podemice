@@ -88,15 +88,16 @@ public class ThrowMicroManager {
 
         while (dist++ < 8) {
             MapLocation dest = Util.addMultipleDir(loc, dir, dist);
+            int damage = 4 * (8 - dist);
 
-            if (!Robot.rc.onTheMap(dest)) return dist * 10;
-            else if (Robot.directTiles[dest.x][dest.y] == -1) return dist * 20;
+            if (!Robot.rc.onTheMap(dest)) return dist * 2;
+            else if (Robot.directTiles[dest.x][dest.y] == -1) return damage * 5 + (ri.health <= damage ? 200 : 0);
 
             RobotInfo robotAt = Cache.robotAt(dest);
             if (robotAt != null) {
-                if (robotAt.team == Robot.rc.getTeam()) return -300 + dist;
-                else if (robotAt.team == Team.NEUTRAL) return 200 - dist;
-                else return 500 - dist;
+                if (robotAt.team == Robot.rc.getTeam()) return -300 + dist + (robotAt.health <= damage ? -1000 : 0) + (ri.health <= damage ? 200 : 0);
+                else if (robotAt.team == Team.NEUTRAL) return 200 - 3 * dist + ri.health * 2;
+                else return 500 - 3 * dist + (robotAt.health <= damage ? 200 : 0) + (ri.health <= damage ? 200 : 0);
             }
         }
 
