@@ -41,11 +41,11 @@ public class RobotPlayer {
                 r.play();
                 r.endTurn();
             } catch (GameActionException e) {
-                System.out.println("GameActionException");
-                e.printStackTrace();
+//                System.out.println("GameActionException");
+//                e.printStackTrace();
             } catch (Exception e) {
-                System.out.println("Exception");
-                e.printStackTrace();
+//                System.out.println("Exception");
+//                e.printStackTrace();
                 Debug.endTurn(rc);
             } finally {
                 Clock.yield();

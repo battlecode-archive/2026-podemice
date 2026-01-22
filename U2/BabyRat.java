@@ -43,7 +43,7 @@ public class BabyRat extends Robot {
         if (TargetManager.curObjective != TargetManager.Objective.ATTACK_RAT)
             moveDir = Navigation.navigate(roundTarget);
 
-        if (rc.onTheMap(roundTarget)) rc.setIndicatorDot(roundTarget, 0, 255, 255);
+//        if (rc.onTheMap(roundTarget)) rc.setIndicatorDot(roundTarget, 0, 255, 255);
 
 //        Debug.appendWord("Nav. ");
 
@@ -87,7 +87,7 @@ public class BabyRat extends Robot {
             RobotInfo ri = Cache.closestEnemy();
             if (ri != null) {
                 Direction dir = rc.getLocation().directionTo(ri.location);
-                if (!rc.getDirection().equals(dir))
+                if (!rc.getDirection().equals(dir) && dir != Direction.CENTER)
                     rc.turn(dir);
             }
         }
