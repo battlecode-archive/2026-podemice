@@ -9,7 +9,7 @@ public class Cache {
     static final int MAX_ALLY_CACHE_SIZE = 12;
     static final int MAX_ENEMY_CACHE_SIZE = 12;
     static final int MAX_CAT_CACHE_SIZE = 2;
-    static final int CACHE_CLEAR_DELAY = 5;
+    static final int CACHE_CLEAR_DELAY = 3;
     static final int CAT_CACHE_CLEAR_DELAY = 3;
 
     static RobotInfo[] allyCache = new RobotInfo[MAX_ALLY_CACHE_SIZE];

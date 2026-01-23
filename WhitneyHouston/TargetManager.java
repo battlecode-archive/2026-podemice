@@ -5,7 +5,7 @@ import battlecode.common.MapLocation;
 import battlecode.common.RobotInfo;
 
 public class TargetManager {
-    static final int CHEESE_BUFFER_SIZE = 8;
+    static final int CHEESE_BUFFER_SIZE = 12;
 
     public enum Objective {
         EXPLORATION,

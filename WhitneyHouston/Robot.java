@@ -45,6 +45,7 @@ public abstract class Robot {
         Navigation.initNav(rc, this);
         Comms.init(rc);
         MicroManager.init(rc);
+        ConfidenceSymmetry.init(rc);
     }
 
     abstract void play() throws GameActionException;

@@ -160,7 +160,10 @@ public class MicroManager {
                 }
             } else if (Cache.enemyCacheSize <= Cache.allyCacheSize) { // encourage chasing
                 int dist = Navigation.BellmanFordNavigator.getBFDist(false, dest);
-                score -= dist == Constants.INF ? 100000 : 10000 * dist;
+                score -= dist == Constants.INF ? 100000 : 10000 * (dist + 3);
+            } else if (Cache.enemyCacheSize > Cache.allyCacheSize+1) { // encourage backing away
+                int dist = Navigation.BellmanFordNavigator.getBFDist(false, dest);
+                score += dist == Constants.INF ? 1000 : 100 * dist;
             }
 
             if (dir == Direction.CENTER && rc.isActionReady() && dest.distanceSquaredTo(closestEnemy.location) <= 2) {

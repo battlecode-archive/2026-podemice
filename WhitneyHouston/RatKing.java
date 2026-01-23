@@ -134,6 +134,12 @@ public class RatKing extends Robot {
         }
 
         Comms.endTurn();
+
+        if (trueRatKing && rc.getRoundNum() % 30 == 1)
+            ConfidenceSymmetry.sprinkleMines();
+
+        ConfidenceSymmetry.runConfidenceCheck();
+        rc.setIndicatorString(ConfidenceSymmetry.confHoriz + " " + ConfidenceSymmetry.confVert + " " + ConfidenceSymmetry.confRot);
     }
 
     void clearSurroundingDirt() throws GameActionException {

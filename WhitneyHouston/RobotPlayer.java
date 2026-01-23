@@ -20,6 +20,7 @@ public class RobotPlayer {
             Direction.NORTHWEST,
     };
 
+    static int turn = -1;
     static Robot r;
     @SuppressWarnings("unused")
     public static void run(RobotController rc) throws GameActionException {
@@ -33,7 +34,6 @@ public class RobotPlayer {
             return;
         }
 
-        int turn = -1;
         while (true) {
             try {
                 turnCount += 1;
@@ -43,11 +43,11 @@ public class RobotPlayer {
                 r.play();
                 r.endTurn();
             } catch (GameActionException e) {
-//                System.out.println("GameActionException");
-//                e.printStackTrace();
+                System.out.println("GameActionException");
+                e.printStackTrace();
             } catch (Exception e) {
-//                System.out.println("Exception");
-//                e.printStackTrace();
+                System.out.println("Exception");
+                e.printStackTrace();
                 Debug.endTurn(rc);
             } finally {
                 if (rc.getRoundNum() == turn) // if we ran out of bytecode, start next turn immediately
