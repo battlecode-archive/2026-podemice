@@ -1,0 +1,190 @@
+package WhitneyHouston;
+
+import battlecode.common.*;
+
+public class RatKing extends Robot {
+    static boolean trueRatKing = false;
+    static boolean tryToBuild = false;
+    static int ratKingsAlive = 1;
+    static int myIndex = 17;
+
+
+    public RatKing(RobotController rc) throws GameActionException {
+        super(rc);
+
+        if (rc.getRoundNum() <= 5) {
+            trueRatKing = true;
+            for (int i=13; i<18; i++) {
+                rc.writeSharedArray(i, 0x3FF);
+            }
+        }
+
+        rc.writeSharedArray(18, 0x3FF);
+        rc.writeSharedArray(20, rc.readSharedArray(20)+1);
+        ratKingsAlive = rc.readSharedArray(20);
+        System.out.println("Wrote rat king!");
+
+        for (int i=13; i<18; i++) {
+            if (rc.readSharedArray(i) == 0x3FF) {
+                myIndex = i;
+                break;
+            }
+        }
+    }
+
+    void play() throws GameActionException {
+//        System.out.println("Starting slot index: " + currentSlotMapping);
+        int bonusSpawn = 0;
+        if (Cache.enemyCacheSize > 0 && (
+                Cache.allyCacheSize - Cache.enemyCacheSize < 0
+                || Cache.enemyCacheSize == Cache.MAX_ENEMY_CACHE_SIZE)
+        ) bonusSpawn += 30;
+
+        bonusSpawn += rc.getGlobalCheese() / 100;
+
+        if (rc.getCurrentRatCost() < 30 + bonusSpawn) {
+            RobotInfo ri = Cache.closestEnemy();
+            MapLocation closestEnemy = ri == null ? null : ri.location;
+            Direction dir = closestEnemy != null ? rc.getLocation().directionTo(closestEnemy) : rc.getLocation().directionTo(center);
+            if (dir == Direction.CENTER) dir = rc.getDirection();
+            for (int i=7; i>=0; i--) {
+                if (rc.canBuildRat(rc.getLocation().add(dir).add(dir))) {
+                    rc.buildRat(rc.getLocation().add(dir).add(dir));
+                    break;
+                }
+
+                dir = dir.rotateRight();
+            }
+        }
+
+        Direction moveDir;
+        if (Cache.enemyCacheSize > 0 || closeCat != null)
+            moveDir = Navigation.ratKingDirEval();
+        else if ((rc.getRoundNum() / 4) % 4 != 0)
+            moveDir = Navigation.ratKingDirEval(); // pass
+        else if (TargetManager.towersSeen > 0)
+            moveDir = Navigation.navigate(TargetManager.closestCheeseTower(rc.getLocation()));
+        else
+            moveDir = Navigation.navigate(center);
+
+        MovementManager.move(moveDir);
+        MicroManager.tryBlockCat(true);
+
+        RobotInfo ri = Cache.closestEnemy();
+        MapLocation closestEnemy = ri == null ? null : ri.location;
+        if (rc.canAttack(closestEnemy)) rc.attack(closestEnemy);
+
+        if (rc.isActionReady()) {
+            nearMapInfo = rc.senseNearbyMapInfos();
+            closestCheese = null;
+            for (int i=nearMapInfo.length-1; i>=0; i--) {
+                if (nearMapInfo[i].getCheeseAmount() > 0) {
+                    if (closestCheese == null ||
+                            myDist(closestCheese) > myDist(nearMapInfo[i].getMapLocation())) {
+                        closestCheese = nearMapInfo[i].getMapLocation();
+                    }
+                }
+            }
+
+            if (closestCheese != null && rc.canPickUpCheese(closestCheese))
+                rc.pickUpCheese(closestCheese);
+        }
+
+        if (rc.isActionReady()) {
+            clearSurroundingDirt();
+        }
+
+        if (trueRatKing) {
+            if (rc.getRoundNum() > 1200 && ratKingsAlive >= 2) {
+                if (tryToBuild) {
+                    rc.writeSharedArray(18, 0x3FF);
+                    tryToBuild = false;
+                }
+            } else {
+                if (rc.getGlobalCheese() >= 2500 * ratKingsAlive && rc.getRoundNum() > 50
+                        && !tryToBuild && TargetManager.towersSeen > ratKingsAlive) {
+                    MapLocation target = TargetManager.getNthClosestTower(rc.getLocation(), ratKingsAlive+1);
+                    rc.writeSharedArray(18, ((target.x / 2) << 5) | (target.y / 2));
+                    tryToBuild = true;
+                } else if (tryToBuild && rc.readSharedArray(18) == 0x3FF) {
+                    tryToBuild = false;
+                }
+            }
+        }
+    }
+
+    void initTurn() throws GameActionException {
+        super.initTurn();
+
+        if (RobotPlayer.turnCount > 10)
+            updateAlive();
+        ratKingsAlive = rc.readSharedArray(20);
+    }
+
+    void endTurn() throws GameActionException {
+        rc.writeSharedArray(myIndex, Util.encodePosition(rc.getLocation()));
+
+        super.endTurn();
+
+        Comms.readSqueaks();
+
+        if (trueRatKing) {
+            Comms.updateSharedMines();
+            Comms.updateSharedWalls();
+        }
+
+        Comms.endTurn();
+    }
+
+    void clearSurroundingDirt() throws GameActionException {
+        if (!rc.isActionReady()) return;
+
+        Direction[] dirs = {Direction.NORTH, Direction.WEST, Direction.SOUTH, Direction.EAST};
+        int dir_ptr = rng.nextInt(0, 4);
+
+        MapLocation loc = rc.getLocation()
+                .add(dirs[(dir_ptr+2)%4])
+                .add(dirs[(dir_ptr+3)%4])
+                .add(dirs[(dir_ptr+3)%4]);
+
+        for (int i=17; i>=0; i--) {
+            if (rc.canRemoveDirt(loc)) {
+                rc.removeDirt(loc);
+                return;
+            }
+
+            if (myDist(loc) == 4) dir_ptr = (dir_ptr+1) % 4;
+            loc = loc.add(dirs[dir_ptr]);
+        }
+    }
+
+    void updateAlive() throws GameActionException {
+        int val = rc.readSharedArray(19);
+//        System.out.println(val);
+
+        for (int i=0; i<5; i++) {
+            if (rc.readSharedArray(13+i) == 0x3FF || i+13 == myIndex) continue;
+
+            int perceivedTurn = (val >> (i * 2)) & 0x3;
+            if (((rc.getRoundNum() % 4) - perceivedTurn + 4) % 4 == 3) {
+                System.out.println("Rat king has died");
+                rc.writeSharedArray(13+i, 0x3FF);
+                rc.writeSharedArray(20, rc.readSharedArray(20)-1);
+
+                if (i == 0) {   // replace original rat king
+                    trueRatKing = true;
+                    rc.writeSharedArray(myIndex, 0x3FF);
+                    myIndex = 13;
+                    if (rc.readSharedArray(18) != 0x3FF) tryToBuild = true;
+                }
+            }
+        }
+
+        val &= ~(0x3 << ((myIndex - 13) * 2));
+        val |= ((rc.getRoundNum() % 4) << ((myIndex - 13) * 2));
+//        System.out.println("MASK: " + ((0x3 << ((myIndex - 13) * 2))));
+//        System.out.println("ROUND: " + ((rc.getRoundNum() % 4) << ((myIndex - 13) * 2)));
+
+        rc.writeSharedArray(19, val);
+    }
+}
