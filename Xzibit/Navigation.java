@@ -78,7 +78,8 @@ public class Navigation {
 //        Debug.appendWord("BF1. ");
 
         if (rc.onTheMap(lastTarget) && Util.distance(rc.getLocation(), lastTarget) <= 15 &&
-                (rc.getRoundNum() > lastBlurryBFTry + 5 || rc.getRoundNum() <= lastBlurryBFSuccess + 3)) {
+                (rc.getRoundNum() > lastBlurryBFTry + 5 || rc.getRoundNum() <= lastBlurryBFSuccess + 3)
+              && lastBFTry != rc.getRoundNum()) {
             lastBlurryBFTry = rc.getRoundNum();
 
             Direction dir;
@@ -249,8 +250,8 @@ public class Navigation {
         static DirectionStack dirStack = new DirectionStack();
         static MapLocation prevTarget = null; // previous target
         static int currentTurnDir = 0;
-        static final int MAX_DEPTH = 15;
-        static final int BYTECODE_CUTOFF = 6000;
+        static final int MAX_DEPTH = 8;
+        static final int BYTECODE_CUTOFF = 10000;
 
         static Direction turn(Direction dir) {
             return currentTurnDir == 0 ? dir.rotateLeft() : dir.rotateRight();
@@ -294,7 +295,7 @@ public class Navigation {
 
                 // obstacle encountered, rotate and add new dirs to stack
                 while (!canMoveOrFill(dir) && dirStack.size < 8) {
-                    rc.setIndicatorDot(rc.getLocation().add(dir), 255, 255, 0);
+//                    rc.setIndicatorDot(rc.getLocation().add(dir), 255, 255, 0);
                     if (!rc.onTheMap(rc.getLocation().add(dir))) {
                         currentTurnDir ^= 1;
                         dirStack.clear();
@@ -303,7 +304,7 @@ public class Navigation {
                     dirStack.push(dir);
                     dir = turn(dir);
                 }
-                rc.setIndicatorDot(rc.getLocation().add(dir), 255, 255, 0);
+//                rc.setIndicatorDot(rc.getLocation().add(dir), 255, 255, 0);
                 if (dirStack.size != 8) {
                     return dir;
                 }
@@ -435,9 +436,9 @@ public class Navigation {
             if (rc.canMove(dir)) {
                 // TODO: Implement once caching nearby allies
 //                // it is not ok to move onto a tile to block a teammate's movement
-//                for (int i = Cache.nearbyFriends.length; --i >= 0;) {
-//                    RobotInfo ally = Cache.nearbyFriends[i];
-//                    if (!ally.location.isAdjacentTo(loc))
+//                for (int i = Cache.MAX_ALLY_CACHE_SIZE; --i >= 0;) {
+//                    RobotInfo ally = Cache.allyCache[i];
+//                    if (ally == null || !ally.location.isAdjacentTo(loc))
 //                        continue;
 //                    boolean ok = false;
 //                    for (Direction d: Robot.directions) {
@@ -448,7 +449,7 @@ public class Navigation {
 //                        }
 //                    }
 //                    if (!ok) {
-//                        Debug.setIndicatorDot(Debug.MICRO, rc.getLocation().add(dir), 255, 0, 0);
+////                        Debug.setIndicatorDot(Debug.MICRO, rc.getLocation().add(dir), 255, 0, 0);
 //                        return false;
 //                    }
 //                }
@@ -458,8 +459,7 @@ public class Navigation {
             if (!rc.onTheMap(loc)) return false;
 
             if (!rc.canSenseLocation(loc))
-                return Robot.directTiles[loc.x][loc.y] != -1;
-                // naively assume we can pass until we're shown we can't
+                return false;
 
             MapInfo info = rc.senseMapInfo(loc);
             if (info.isDirt()) {

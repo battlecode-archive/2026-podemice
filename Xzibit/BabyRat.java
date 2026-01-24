@@ -43,7 +43,7 @@ public class BabyRat extends Robot {
         if (TargetManager.curObjective != TargetManager.Objective.ATTACK_RAT)
             moveDir = Navigation.navigate(roundTarget);
 
-//        if (rc.onTheMap(roundTarget)) rc.setIndicatorDot(roundTarget, 0, 255, 255);
+        if (rc.onTheMap(roundTarget)) rc.setIndicatorDot(roundTarget, 0, 255, 255);
 
 //        Debug.appendWord("Nav. ");
 
@@ -59,13 +59,17 @@ public class BabyRat extends Robot {
 //        Debug.appendWord("Micro 2. ");
 
         if (TargetManager.curObjective != TargetManager.Objective.ATTACK_RAT
-                && closestCheese != null && rc.canPickUpCheese(closestCheese)) {
+                && closestCheese != null && rc.canPickUpCheese(closestCheese) && rc.getRawCheese() <= 100) {
             rc.pickUpCheese(closestCheese);
             lastCheeseSeen = null;
-        } else if (rc.getLocation().equals(lastCheeseSeen)) lastCheeseSeen = null;
+            closestCheeseDist = Constants.INF;
+        } else if (rc.getLocation().equals(lastCheeseSeen)) {
+            lastCheeseSeen = null;
+            closestCheeseDist = Constants.INF;
+        }
 
-        if (rc.getRawCheese() > 0 && rc.canTransferCheese(rc.getLocation().add(rc.getDirection()), rc.getRawCheese())) {
-            rc.transferCheese(rc.getLocation().add(rc.getDirection()), rc.getRawCheese());
+        if (rc.getRawCheese() > 0 && lastRatKingSeen != null && myDist(lastRatKingSeen) <= 20) {
+            tryTransferCheese(lastRatKingSeen);
         }
 
         if (TargetManager.curObjective != TargetManager.Objective.ATTACK_RAT) {
@@ -109,7 +113,7 @@ public class BabyRat extends Robot {
                     ratKing = loc;
             }
         }
-        if (ratKing.distanceSquaredTo(lastRatKingSeen) >= 16 || rc.getLocation().distanceSquaredTo(lastRatKingSeen) <= 16)
+        if (ratKing.distanceSquaredTo(lastRatKingSeen) >= 16 || rc.getLocation().distanceSquaredTo(lastRatKingSeen) <= 25)
             lastRatKingSeen = ratKing;
 
         toCenter[2] = rc.getLocation().directionTo(center);
@@ -125,13 +129,15 @@ public class BabyRat extends Robot {
                 if (closestCheese == null ||
                         myDist(closestCheese) > myDist(nearMapInfo[i].getMapLocation())) {
                     closestCheese = nearMapInfo[i].getMapLocation();
+                    closestCheeseDist = myDist(nearMapInfo[i].getMapLocation());
                 }
             }
         }
 
         if (closestCheese != null &&
-                (lastCheeseSeen == null || myDist(lastCheeseSeen) > myDist(closestCheese))) {
+                (lastCheeseSeen == null || closestCheeseDist > myDist(closestCheese))) {
             lastCheeseSeen = closestCheese;
+            closestCheeseDist = myDist(closestCheese);
         }
     }
 
@@ -159,5 +165,15 @@ public class BabyRat extends Robot {
             rc.becomeRatKing();
             RobotPlayer.r = new RatKing(rc);
         }
+    }
+
+    static void tryTransferCheese(MapLocation king) throws GameActionException {
+        Direction dir = king.directionTo(rc.getLocation());
+        if (rc.canTransferCheese(king.add(dir), rc.getRawCheese()))
+            rc.transferCheese(king.add(dir), rc.getRawCheese());
+        else if (rc.canTransferCheese(king.add(dir.rotateRight()), rc.getRawCheese()))
+            rc.transferCheese(king.add(dir.rotateRight()), rc.getRawCheese());
+        else if (rc.canTransferCheese(king.add(dir.rotateLeft()), rc.getRawCheese()))
+            rc.transferCheese(king.add(dir.rotateLeft()), rc.getRawCheese());
     }
 }

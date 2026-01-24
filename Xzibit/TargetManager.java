@@ -1,5 +1,6 @@
 package Xzibit;
 
+import battlecode.common.Clock;
 import battlecode.common.GameActionException;
 import battlecode.common.MapLocation;
 import battlecode.common.RobotInfo;
@@ -39,6 +40,8 @@ public class TargetManager {
             Robot.randomTarget = Util.randomPoint();
             curObjective = Objective.EXPLORATION;
             if (towerPointer > 0) {
+//                resetExclusion();
+//                curTowerTarget = closestNonExcluded(Robot.rc.getLocation());
                 curTowerTarget = turnAlignedCheeseTower();
                 curObjective = Objective.CHEESE;
             }
@@ -57,7 +60,11 @@ public class TargetManager {
         } else if (curObjective == Objective.BUILD_RAT_KING && Robot.rc.readSharedArray(18) != 0x3FF) {
             curObjective = Objective.BUILD_RAT_KING;
         } else if (towersSeen > 0 && curObjective != Objective.EXPLORATION) {
-            if (curObjective != Objective.CHEESE) curTowerTarget = turnAlignedCheeseTower();
+            if (curObjective != Objective.CHEESE) {
+//                resetExclusion();
+//                curTowerTarget = closestNonExcluded(Robot.rc.getLocation());
+                curTowerTarget = turnAlignedCheeseTower();
+            }
             curObjective = Objective.CHEESE;
         } else {
             curObjective = Objective.EXPLORATION;
@@ -65,7 +72,7 @@ public class TargetManager {
     }
 
     static void recordCheeseTower(MapLocation ml) {
-        for (int i=0; i<8; i++) {
+        for (int i=0; i<CHEESE_BUFFER_SIZE; i++) {
             if (cheeseTowers[(i+towerPointer) % CHEESE_BUFFER_SIZE] != null && ml.distanceSquaredTo(
                     cheeseTowers[(i+towerPointer) % CHEESE_BUFFER_SIZE]
             ) <= 2) return;
@@ -115,6 +122,78 @@ public class TargetManager {
         return cheeseTowers[turn % towersSeen];
     }
 
+    static boolean[] excluded = new boolean[CHEESE_BUFFER_SIZE];
+    static void resetExclusion() {
+        for (int i=0; i<CHEESE_BUFFER_SIZE; i++){
+            excluded[i] &= Robot.rng.nextInt(0, 3) == 0;
+        }
+    }
+
+    static void excludeTower(MapLocation l) {
+        for (int i=0; i<CHEESE_BUFFER_SIZE; i++){
+            if (l.equals(cheeseTowers[i])) {
+                excluded[i] = true;
+                return;
+            }
+        }
+    }
+
+    static MapLocation closestNonExcluded(MapLocation from) {
+        MapLocation closest = null;
+        for (int i=0; i<CHEESE_BUFFER_SIZE; i++) {
+            if (!excluded[i] && cheeseTowers[i] != null && (closest == null
+                    || closest.distanceSquaredTo(from) > cheeseTowers[i].distanceSquaredTo(from))
+            ) {
+                closest = cheeseTowers[i];
+            }
+        }
+
+        if (closest == null) {
+            resetExclusion();
+            return closestNonExcluded(from);
+        }
+
+        return closest;
+    }
+
+    static MapLocation closestRatKingTower(MapLocation from, int myIndex) throws GameActionException {
+        boolean[] blocked = new boolean[CHEESE_BUFFER_SIZE];
+
+        for (int i=13; i<18; i++) {
+            if (i == myIndex) continue;
+            int loc = Robot.rc.readSharedArray(i);
+            if (loc == 0x3FF) continue;
+
+            MapLocation decode = Util.decodePosition(loc);
+            MapLocation closest = null;
+            int bestID = -1;
+            for (int j=CHEESE_BUFFER_SIZE-1; j>=0; j--) {
+                if (!blocked[j] && cheeseTowers[j] != null &&
+                        (closest == null || closest.distanceSquaredTo(decode) > cheeseTowers[j].distanceSquaredTo(decode))
+                && cheeseTowers[j].distanceSquaredTo(from) > cheeseTowers[j].distanceSquaredTo(decode)) {
+                    closest = cheeseTowers[j];
+                    bestID = j;
+                }
+            }
+
+//            System.out.println(closest);
+
+            if (bestID != -1) blocked[bestID] = true;
+        }
+
+        MapLocation closest = null;
+        for (int j=CHEESE_BUFFER_SIZE-1; j>=0; j--) {
+            if (!blocked[j] && cheeseTowers[j] != null &&
+                    (closest == null || closest.distanceSquaredTo(from) > cheeseTowers[j].distanceSquaredTo(from))) {
+                closest = cheeseTowers[j];
+            }
+        }
+
+//        System.out.println(closest);
+        if (closest == null) return cheeseTowers[0];
+        return closest;
+    }
+
     static MapLocation nextRotatingCheeseTower() {
         if (towersSeen == 0) return null;
         return cheeseTowers[(rotTower = (rotTower+1)%towersSeen)];
@@ -147,6 +226,8 @@ public class TargetManager {
                             return Robot.randomTarget;
                         }
 
+//                        excludeTower(curTowerTarget);
+//                        curTowerTarget = closestNonExcluded(Robot.rc.getLocation());
                         curTowerTarget = turnAlignedCheeseTower();
                         return curTowerTarget;
                     }
@@ -162,10 +243,11 @@ public class TargetManager {
                 return Util.nBehindCat(Robot.closeCat, 4);
             }
             case EXPLORATION -> {
-                if (RobotPlayer.turnCount % ((Robot.rc.getMapWidth() + Robot.rc.getMapHeight()) / 2) == 0
-                        || Robot.rc.getLocation().distanceSquaredTo(Robot.randomTarget) <= 16) {
+                if (Robot.rc.getLocation().distanceSquaredTo(Robot.randomTarget) <= 16) {
                     Robot.randomTarget = Util.randomPoint();
                     if (towerPointer > 0) {
+//                        resetExclusion();
+//                        curTowerTarget = closestNonExcluded(Robot.rc.getLocation());
                         curTowerTarget = turnAlignedCheeseTower();
                         curObjective = Objective.CHEESE;
                     }

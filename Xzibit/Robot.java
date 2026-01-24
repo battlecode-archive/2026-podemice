@@ -28,6 +28,7 @@ public abstract class Robot {
 
     static RobotInfo closestSensedEnemy;
     static RobotInfo closeCat;
+    static int closestCheeseDist = Constants.INF;
     static MapLocation lastRatKingSeen;
     static int placeTrapTurn = -Constants.INF;
 
@@ -107,7 +108,7 @@ public abstract class Robot {
     }
 
     void endTurn() throws GameActionException {
-//        Debug.appendWord("" + TargetManager.curObjective);
+        Debug.appendWord(" " + TargetManager.curObjective);
         Cache.clearCache();
         Debug.endTurn(rc);
     }

@@ -47,17 +47,18 @@ public class ConfidenceSymmetry {
     }
 
     static void sprinkleMines() throws GameActionException {
-        int pos = (confHoriz > 0 ? 1 : 0) + (confVert > 0 ? 1 : 0) + (confRot > 0 ? 1 : 0);
-        if (pos != 1) return;
+        int pos = (confHoriz >= 0 ? 1 : 0) + (confVert >= 0 ? 1 : 0) + (confRot >= 0 ? 1 : 0);
+        int big = (confHoriz > 200 ? 1 : 0) + (confVert > 200 ? 1 : 0) + (confRot > 200 ? 1 : 0);
+        if (pos != 1 || big != 1) return;
 
         MapLocation[] respective = new MapLocation[TargetManager.CHEESE_BUFFER_SIZE];
-        if (confHoriz > 0) {
+        if (confHoriz > 100) {
             for (int i = TargetManager.CHEESE_BUFFER_SIZE-1; i>=0; i--) {
                 MapLocation tower = TargetManager.cheeseTowers[i];
                 if (tower != null)
                     respective[i] = new MapLocation(mapWidth-tower.x-1, tower.y);
             }
-        } else if (confVert > 0) {
+        } else if (confVert > 100) {
             for (int i = TargetManager.CHEESE_BUFFER_SIZE-1; i>=0; i--) {
                 MapLocation tower = TargetManager.cheeseTowers[i];
                 if (tower != null)

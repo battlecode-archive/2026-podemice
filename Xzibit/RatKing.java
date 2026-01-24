@@ -63,7 +63,7 @@ public class RatKing extends Robot {
         else if ((rc.getRoundNum() / 4) % 4 != 0)
             moveDir = Navigation.ratKingDirEval(); // pass
         else if (TargetManager.towersSeen > 0)
-            moveDir = Navigation.navigate(TargetManager.closestCheeseTower(rc.getLocation()));
+            moveDir = Navigation.navigate(TargetManager.closestRatKingTower(rc.getLocation(), myIndex));
         else
             moveDir = Navigation.navigate(center);
 
