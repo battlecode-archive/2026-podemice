@@ -151,7 +151,7 @@ public class BabyRat extends Robot {
             rc.squeak(Comms.constructSqueak());
         }
 
-        Cache.displayCache();
+//        Cache.displayCache();
         Comms.readSqueaks();
 
         Comms.endTurn();

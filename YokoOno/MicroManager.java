@@ -158,10 +158,10 @@ public class MicroManager {
                     if (!Util.ratCanAttack(dest, Robot.rc.getDirection(), closestEnemy.location))
                         turnDir = dest.directionTo(closestEnemy.location);
                 }
-            } else if (Cache.enemyCacheSize <= Cache.allyCacheSize) { // encourage chasing
+            } else if (Cache.enemyCacheSize <= Cache.allyCacheSize && rc.getCarrying() == null) { // encourage chasing
                 int dist = Navigation.BellmanFordNavigator.getBFDist(false, dest);
                 score -= dist == Constants.INF ? 100000 : 10000 * (dist + 3);
-            } else if (Cache.enemyCacheSize > Cache.allyCacheSize+1) { // encourage backing away
+            } else if (Cache.enemyCacheSize > Cache.allyCacheSize+1 ||  rc.getCarrying() != null) { // encourage backing away
                 int dist = Navigation.BellmanFordNavigator.getBFDist(false, dest);
                 score += dist == Constants.INF ? 1000 : 100 * dist;
             }

@@ -108,9 +108,9 @@ public abstract class Robot {
     }
 
     void endTurn() throws GameActionException {
-        Debug.appendWord(" " + TargetManager.curObjective);
+//        Debug.appendWord(" " + TargetManager.curObjective);
         Cache.clearCache();
-        Debug.endTurn(rc);
+//        Debug.endTurn(rc);
     }
 
     static MapLocation linePoint1, linePoint2;

@@ -87,8 +87,10 @@ public class RatKing extends Robot {
                 }
             }
 
-            if (closestCheese != null && rc.canPickUpCheese(closestCheese))
-                rc.pickUpCheese(closestCheese);
+            if (closestCheese != null) {
+                if (rc.canPickUpCheese(closestCheese))
+                    rc.pickUpCheese(closestCheese);
+            }
         }
 
         if (rc.isActionReady()) {

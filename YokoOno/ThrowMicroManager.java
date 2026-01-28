@@ -20,7 +20,7 @@ public class ThrowMicroManager {
                 RobotInfo ri = Robot.rc.senseRobotAtLocation(loc);
                 if (!Robot.rc.canCarryRat(ri.location) || ri.team == Robot.rc.getTeam()) continue;
 
-                int score = 100 - ri.health + ri.cheeseAmount;
+                int score = ri.health - ri.cheeseAmount;
                 if (ri.carryingRobot != null) score += 1000;
 
                 if (score > bestPickupScore) {
@@ -53,7 +53,7 @@ public class ThrowMicroManager {
             }
         }
 
-        bestThrowScore += Cache.enemyCacheSize * 10;
+        bestThrowScore += Cache.enemyCacheSize * 30;
 
         if (bestThrowScore >= 100 || Robot.rc.getRoundNum() - pickupTurn > 7 && bestThrowScore > -Constants.INF) {
             Robot.rc.turn(bestThrowDirection);
