@@ -41,12 +41,14 @@ public class MicroManager {
             attackPlusBait(loc.add(rc.getDirection().rotateRight()));
         }
 
-        if (Robot.rc.getRawCheese() < 20 || Robot.rc.getRoundNum() - Robot.placeTrapTurn <= 2)
+        if ((Robot.rc.getRawCheese() < 20 && rc.getGlobalCheese() < 500) || Robot.rc.getRoundNum() - Robot.placeTrapTurn <= 2
+                || Cache.enemyCacheSize+1 <= Cache.allyCacheSize)
             return;
 
-        RobotInfo[] nearEnemies = Robot.rc.senseNearbyRobots(-1, Robot.rc.getTeam().opponent());
+        RobotInfo[] nearEnemies = Cache.enemyCache;
         for (int i = nearEnemies.length-1; i>=0; i--) {
             RobotInfo info = nearEnemies[i];
+            if (info == null || info.getHealth() < rc.getHealth()) continue;
 
             Direction dir = Robot.rc.getLocation().directionTo(info.location);
             for (int j=7; j>=0; j--) {

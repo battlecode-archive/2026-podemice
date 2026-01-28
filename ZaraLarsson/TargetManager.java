@@ -242,6 +242,7 @@ public class TargetManager {
                 } else return curTowerTarget;
             }
             case DANGER -> {
+                if (Robot.roundTarget != null) return Robot.roundTarget;
                 return Util.nBehindCat(Robot.closeCat, 4);
             }
             case EXPLORATION -> {

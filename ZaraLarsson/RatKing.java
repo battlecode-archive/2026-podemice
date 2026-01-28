@@ -44,24 +44,13 @@ public class RatKing extends Robot {
         bonusSpawn += (int)(rc.getGlobalCheese() / 100 * (1 + rc.getGlobalCheese() / 2000.0));
 
         if (rc.getCurrentRatCost() < 30 + bonusSpawn) {
-            RobotInfo ri = Cache.closestEnemy();
-            MapLocation closestEnemy = ri == null ? null : ri.location;
-            Direction dir = closestEnemy != null ? rc.getLocation().directionTo(closestEnemy) : rc.getLocation().directionTo(center);
-            if (dir == Direction.CENTER) dir = rc.getDirection();
-            for (int i=7; i>=0; i--) {
-                if (rc.canBuildRat(rc.getLocation().add(dir).add(dir))) {
-                    rc.buildRat(rc.getLocation().add(dir).add(dir));
-                    break;
-                }
-
-                dir = dir.rotateRight();
-            }
+            trySpawn();
         }
 
         Direction moveDir;
         if (Cache.enemyCacheSize > 0 || closeCat != null)
             moveDir = Navigation.ratKingDirEval();
-        else if ((rc.getRoundNum() / 4) % 4 != 0)
+        else if ((rc.getRoundNum() / 4) % 4 == 0)
             moveDir = Navigation.ratKingDirEval(); // pass
         else if (TargetManager.towersSeen > 0)
             moveDir = Navigation.navigate(TargetManager.closestRatKingTower(rc.getLocation(), myIndex));
@@ -172,6 +161,39 @@ public class RatKing extends Robot {
             if (myDist(loc) == 4) dir_ptr = (dir_ptr+1) % 4;
             loc = loc.add(dirs[dir_ptr]);
         }
+    }
+
+    void trySpawn() throws GameActionException {
+        if (!rc.isActionReady()) return;
+
+        RobotInfo ri = Cache.closestEnemy();
+        MapLocation ideal = ri == null ? center : ri.location;
+
+        Direction[] dirs = {Direction.NORTH, Direction.WEST, Direction.SOUTH, Direction.EAST};
+        int dir_ptr = rng.nextInt(0, 4);
+
+        MapLocation loc = rc.getLocation()
+                .add(dirs[(dir_ptr+2)%4])
+                .add(dirs[(dir_ptr+3)%4])
+                .add(dirs[(dir_ptr+3)%4]);
+
+        MapLocation best = null;
+        int bestScore = Constants.INF;
+
+        for (int i=17; i>=0; i--) {
+            if (rc.canBuildRat(loc)) {
+                int score = loc.distanceSquaredTo(ideal);
+                if (score < bestScore) {
+                    bestScore = score;
+                    best = loc;
+                }
+            }
+
+            if (myDist(loc) == 4) dir_ptr = (dir_ptr+1) % 4;
+            loc = loc.add(dirs[dir_ptr]);
+        }
+
+        if (best != null) rc.buildRat(best);
     }
 
     void updateAlive() throws GameActionException {
