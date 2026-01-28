@@ -52,7 +52,7 @@ public class Navigation {
 
         // to prevent blockages
         // 10 is a big number so hopefully won't happen accidentally
-        if (outerStuckCnt >= 10 && rc.getType() != UnitType.RAT_KING) rc.disintegrate();
+//        if (outerStuckCnt >= 10 && rc.getType() != UnitType.RAT_KING) rc.disintegrate();
 
         if (rc.onTheMap(lastTarget) && Util.distance(rc.getLocation(), lastTarget) <= BellmanFordNavigator.MAX_BF_STEPS &&
                 (rc.getRoundNum() > lastBFTry + 5 || rc.getRoundNum() <= lastBFSuccess + 3)) {

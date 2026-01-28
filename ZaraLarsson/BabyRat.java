@@ -53,16 +53,20 @@ public class BabyRat extends Robot {
             MicroManager.microRatMovement();
         } else if (TargetManager.curObjective == TargetManager.Objective.DANGER) {
             MicroManager.tryAttackCat();
-            if (rc.getHealth() >= 1000 || rc.getRawCheese() >= 20) MicroManager.tryBlockCat(false);
+            if (rc.getHealth() >= 1000 || rc.getRawCheese() >= 10) MicroManager.tryBlockCat(false);
         }
 
 //        Debug.appendWord("Micro 2. ");
 
-        if (TargetManager.curObjective != TargetManager.Objective.ATTACK_RAT
-                && closestCheese != null && rc.canPickUpCheese(closestCheese) && rc.getRawCheese() <= 100) {
-            rc.pickUpCheese(closestCheese);
-            lastCheeseSeen = null;
-            closestCheeseDist = Constants.INF;
+        if (TargetManager.curObjective != TargetManager.Objective.ATTACK_RAT && rc.getRawCheese() <= 100) {
+            if (closestCheese != null && rc.canPickUpCheese(closestCheese())) {
+                for (int i=7; i>=0; i--)
+                    if (rc.canPickUpCheese(rc.getLocation().add(Constants.directions[i])))
+                        rc.pickUpCheese(rc.getLocation().add(Constants.directions[i]));
+
+                lastCheeseSeen = null;
+                closestCheeseDist = Constants.INF;
+            }
         } else if (rc.getLocation().equals(lastCheeseSeen)) {
             lastCheeseSeen = null;
             closestCheeseDist = Constants.INF;
@@ -123,7 +127,18 @@ public class BabyRat extends Robot {
         toCenter[4] = toCenter[2].rotateRight().rotateRight();
 
         nearMapInfo = rc.senseNearbyMapInfos();
-        closestCheese = null;
+        closestCheese = closestCheese();
+
+        if (closestCheese != null &&
+                (lastCheeseSeen == null || closestCheeseDist > myDist(closestCheese))) {
+            lastCheeseSeen = closestCheese;
+            closestCheeseDist = myDist(closestCheese);
+        }
+    }
+
+    MapLocation closestCheese() {
+        MapLocation closestCheese = null;
+
         for (int i=nearMapInfo.length-1; i>=0; i--) {
             if (nearMapInfo[i].getCheeseAmount() > 0) {
                 if (closestCheese == null ||
@@ -134,11 +149,7 @@ public class BabyRat extends Robot {
             }
         }
 
-        if (closestCheese != null &&
-                (lastCheeseSeen == null || closestCheeseDist > myDist(closestCheese))) {
-            lastCheeseSeen = closestCheese;
-            closestCheeseDist = myDist(closestCheese);
-        }
+        return closestCheese;
     }
 
     void endTurn() throws GameActionException {

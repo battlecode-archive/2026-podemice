@@ -93,7 +93,8 @@ public class RatKing extends Robot {
                     tryToBuild = false;
                 }
             } else {
-                if (rc.getGlobalCheese() >= 1700 + 500 * ratKingsAlive && rc.getRoundNum() > cooldownSpawnTurn + 50
+                if (rc.getGlobalCheese() >= 1700 + 500 * ratKingsAlive
+                        && rc.getRoundNum() > cooldownSpawnTurn + 50
                         && !tryToBuild && TargetManager.towersSeen > ratKingsAlive) {
                     MapLocation target = TargetManager.getClosestSpawningTower(rc.getLocation());
                     rc.writeSharedArray(18, ((target.x / 2) << 5) | (target.y / 2));

@@ -26,6 +26,7 @@ public class TargetManager {
 
     static int lastBFSuccess = -Constants.INF;
     static MapLocation lastBFTarget = null;
+    static boolean wasBuildingKing = false;
 
 
     // called in initTurn()
@@ -34,12 +35,14 @@ public class TargetManager {
         if (curObjective == Objective.RETURN && Robot.rc.getRawCheese() == 0) {
             if (Robot.rc.readSharedArray(18) != 0x3FF) {
                 curObjective = Objective.BUILD_RAT_KING;
+                wasBuildingKing = true;
                 return;
             }
 
             Robot.randomTarget = Util.randomPoint();
             targetTurns = 0;
             curObjective = Objective.EXPLORATION;
+            wasBuildingKing = false;
             if (towerPointer > 0) {
 //                resetExclusion();
 //                curTowerTarget = closestNonExcluded(Robot.rc.getLocation());
@@ -51,16 +54,17 @@ public class TargetManager {
 
         if (Cache.enemyCacheSize > 0 && !blockedEnemy()) {
             curObjective = Objective.ATTACK_RAT;
-        } else
-            if (Robot.closeCat != null &&
+        } else if (Robot.closeCat != null &&
                 Robot.closeCat.location.distanceSquaredTo(Robot.rc.getLocation()) <= 16) {
             curObjective = Objective.DANGER;
-        } else
-            if (Robot.rc.getRawCheese() >= (Robot.rc.getMapWidth() + Robot.rc.getMapHeight()) / 2) {
-            curObjective = Objective.RETURN;
-        } else if (curObjective == Objective.BUILD_RAT_KING && Robot.rc.readSharedArray(18) != 0x3FF) {
+        } else if (wasBuildingKing && Robot.rc.readSharedArray(18) != 0x3FF) {
+            wasBuildingKing = true;
             curObjective = Objective.BUILD_RAT_KING;
+        } else if (Robot.rc.getRawCheese() >= (Robot.rc.getMapWidth() + Robot.rc.getMapHeight()) / 2) {
+            wasBuildingKing = false;
+            curObjective = Objective.RETURN;
         } else if (towersSeen > 0 && curObjective != Objective.EXPLORATION) {
+            wasBuildingKing = false;
             if (curObjective != Objective.CHEESE) {
 //                resetExclusion();
 //                curTowerTarget = closestNonExcluded(Robot.rc.getLocation());
@@ -68,6 +72,7 @@ public class TargetManager {
             }
             curObjective = Objective.CHEESE;
         } else {
+            wasBuildingKing = false;
             curObjective = Objective.EXPLORATION;
         }
     }
@@ -273,23 +278,58 @@ public class TargetManager {
 
     static MapLocation getClosestSpawningTower(MapLocation from) throws GameActionException {
         boolean[] blocked = new boolean[CHEESE_BUFFER_SIZE];
+        int numBlocked = 0, numLeft = RatKing.ratKingsAlive;
 
         for (int i=13; i<18; i++) {
             int loc = Robot.rc.readSharedArray(i);
             if (loc == 0x3FF) continue;
 
             MapLocation decode = Util.decodePosition(loc);
-            MapLocation closest = null;
-            int bestID = -1;
-            for (int j=CHEESE_BUFFER_SIZE-1; j>=0; j--) {
-                if (!blocked[j] && cheeseTowers[j] != null &&
-                        (closest == null || closest.distanceSquaredTo(decode) > cheeseTowers[j].distanceSquaredTo(decode))) {
-                    closest = cheeseTowers[j];
-                    bestID = j;
+            if (towersSeen - numBlocked > numLeft) {    // try to block 2 towers if possible
+                MapLocation closest = null, closest2 = null;
+                int bestID = -1, bestID2 = -1;
+                for (int j=CHEESE_BUFFER_SIZE-1; j>=0; j--) {
+                    if (!blocked[j] && cheeseTowers[j] != null) {
+                        if ((closest == null || closest.distanceSquaredTo(decode) > cheeseTowers[j].distanceSquaredTo(decode))) {
+                            closest2 = closest;
+                            bestID2 = bestID;
+
+                            closest = cheeseTowers[j];
+                            bestID = j;
+                        } else if ((closest2 == null || closest2.distanceSquaredTo(decode) > cheeseTowers[j].distanceSquaredTo(decode))) {
+                            closest = cheeseTowers[j];
+                            bestID = j;
+                        }
+                    }
+                }
+
+                if (bestID != -1) {
+                    blocked[bestID] = true;
+                    numBlocked++;
+                }
+
+                if (bestID2 != -1) {
+                    blocked[bestID2] = true;
+                    numBlocked++;
+                }
+            } else {
+                MapLocation closest = null;
+                int bestID = -1;
+                for (int j=CHEESE_BUFFER_SIZE-1; j>=0; j--) {
+                    if (!blocked[j] && cheeseTowers[j] != null &&
+                            (closest == null || closest.distanceSquaredTo(decode) > cheeseTowers[j].distanceSquaredTo(decode))) {
+                        closest = cheeseTowers[j];
+                        bestID = j;
+                    }
+                }
+
+                if (bestID != -1) {
+                    blocked[bestID] = true;
+                    numBlocked++;
                 }
             }
 
-            if (bestID != -1) blocked[bestID] = true;
+            numLeft--;
         }
 
         MapLocation closest = null;
