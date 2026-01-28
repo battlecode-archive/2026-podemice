@@ -26,7 +26,7 @@ public class Navigation {
         if (!rc.isMovementReady())
             return Direction.CENTER;
 
-        if (lastTarget == null || !lastTarget.equals(target)) { // sufficiently new target
+        if (lastTarget == null || lastTarget.distanceSquaredTo(target) > 3) { // sufficiently new target
             // reset nav
             lastTarget = target;
             lastPosition = null;
@@ -54,13 +54,13 @@ public class Navigation {
         // 10 is a big number so hopefully won't happen accidentally
         if (outerStuckCnt >= 10 && rc.getType() != UnitType.RAT_KING) rc.disintegrate();
 
-        if (rc.onTheMap(lastTarget) && Util.distance(rc.getLocation(), lastTarget) <= BellmanFordNavigator.MAX_BF_STEPS &&
+        if (rc.onTheMap(lastTarget) && Util.distance(rc.getLocation(), lastTarget) <= 7 &&
                 (rc.getRoundNum() > lastBFTry + 5 || rc.getRoundNum() <= lastBFSuccess + 3)) {
             lastBFTry = rc.getRoundNum();
 
             Direction dir;
             BellmanFordNavigator.clearInvalids(false, rc.getLocation());
-            if (rc.getRoundNum() > lastBFSuccess + 3 || rc.getRoundNum() % 10 == 0) { // don't reuse previous result
+            if (rc.getRoundNum() > lastBFSuccess + 3) { // don't reuse previous result
                 BellmanFordNavigator.navigate(rc.getLocation(), lastTarget);
             }
 
@@ -77,14 +77,14 @@ public class Navigation {
 
 //        Debug.appendWord("BF1. ");
 
-        if (rc.onTheMap(lastTarget) && Util.distance(rc.getLocation(), lastTarget) <= BellmanFordNavigator.MAX_BF_STEPS * 2 + 1 &&
+        if (rc.onTheMap(lastTarget) && Util.distance(rc.getLocation(), lastTarget) <= 15 &&
                 (rc.getRoundNum() > lastBlurryBFTry + 5 || rc.getRoundNum() <= lastBlurryBFSuccess + 3)
               && lastBFTry != rc.getRoundNum()) {
             lastBlurryBFTry = rc.getRoundNum();
 
             Direction dir;
             BellmanFordNavigator.clearInvalids(true, rc.getLocation());
-            if (rc.getRoundNum() > lastBlurryBFSuccess + 3 || rc.getRoundNum() % 10 == 0) { // don't reuse previous result
+            if (rc.getRoundNum() > lastBlurryBFSuccess + 3) { // don't reuse previous result
                 BellmanFordNavigator.navigateBlurry(rc.getLocation(), lastTarget);
             }
 
@@ -140,7 +140,8 @@ public class Navigation {
             if (!rc.onTheMap(dest)) continue;
 
             int dist = BellmanFordNavigator.getBFDist(blurry, dest);
-            if (dist == Constants.INF || (!blurry && !rc.canMove(dir)))
+            if (dist == Constants.INF || (!blurry
+                    && (rc.canSenseRobotAtLocation(dest) || !rc.canMove(dir))))
                 continue;
 
             int score = -dist * 1000 - dest.distanceSquaredTo(lastTarget);
@@ -149,6 +150,7 @@ public class Navigation {
 
             if (Robot.closeCat == null)
                 score += Cache.getNumCloseAlly(dest) * 100;
+            score -= Cache.getNumCloseEnemy(dest) * 300;
 
             if (score > bestScore) {
                 desiredDir = dir;
@@ -573,10 +575,7 @@ public class Navigation {
             if (start == null || end == null) return;
 
             startX = start.x+1; startY = start.y+1;
-            for (int i=MAX_BF_STEPS; i>=0; i--) {
-                history[i][startX] = 0;
-                history[i][endX] = 0;
-            }
+            for (int i=MAX_BF_STEPS; i>=0; i--) history[i][startX] = 0;
 
             endX = end.x+1;
             history[0][endX] = 1L << (end.y+1);
@@ -591,10 +590,7 @@ public class Navigation {
             if (start == null || end == null) return;
 
             blurStartX = start.x/2+1; blurStartY = start.y/2+1;
-            for (int i=MAX_BF_STEPS; i>=0; i--) {
-                blurHistory[i][blurStartX] = 0;
-                blurHistory[i][blurEndX] = 0;
-            }
+            for (int i=MAX_BF_STEPS; i>=0; i--) blurHistory[i][blurStartX] = 0;
 
             blurEndX = end.x/2+1;
             blurHistory[0][blurEndX] = 1L << ((end.y+1)/2+1);

@@ -217,7 +217,7 @@ public class TargetManager {
                 else return Cache.closestEnemy().location;
             }
             case CHEESE -> {
-                if (Robot.closestCheese != null) { // && Robot.rc.getLocation().distanceSquaredTo(curTowerTarget) <= 16) {
+                if (Robot.closestCheese != null) {
                     return Robot.closestCheese;
                 } else if (Robot.rc.getLocation().distanceSquaredTo(curTowerTarget) <= 16) {
                     if (Cache.allyCacheSize >= 4) {
