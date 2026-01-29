@@ -18,7 +18,7 @@ public class MicroManager {
         else if (rc.canMove(away.rotateRight())) rc.move(away.rotateRight());
     }
 
-    static void tryAttackTrap() throws GameActionException {
+    static void tryAttack() throws GameActionException {
         MapLocation roundTarget = Robot.roundTarget;
         MapLocation loc = rc.getLocation();
 
@@ -28,27 +28,27 @@ public class MicroManager {
         }
 
         if (rc.canAttack(roundTarget)) {
-            attackPlusBait(roundTarget);
-
+            rc.attack(roundTarget);
             return;
         }
 
         if (rc.canAttack(loc.add(rc.getDirection()))) {
-            attackPlusBait(loc.add(rc.getDirection()));
+            rc.attack(loc.add(rc.getDirection()));
         } else if (rc.canAttack(loc.add(rc.getDirection().rotateLeft()))) {
-            attackPlusBait(loc.add(rc.getDirection().rotateLeft()));
+            rc.attack(loc.add(rc.getDirection().rotateLeft()));
         } else if (rc.canAttack(loc.add(rc.getDirection().rotateRight()))) {
-            attackPlusBait(loc.add(rc.getDirection().rotateRight()));
+            rc.attack(loc.add(rc.getDirection().rotateRight()));
         }
+    }
 
-        if ((Robot.rc.getRawCheese() < 20 && rc.getGlobalCheese() < 500) || Robot.rc.getRoundNum() - Robot.placeTrapTurn <= 2
-                || Cache.enemyCacheSize+1 <= Cache.allyCacheSize)
+    static void tryTrapRat() throws GameActionException {
+        if ((Robot.rc.getRawCheese() < 20 && rc.getGlobalCheese() < 500) || Robot.rc.getRoundNum() - Robot.placeTrapTurn <= 2)
             return;
 
         RobotInfo[] nearEnemies = Cache.enemyCache;
         for (int i = nearEnemies.length-1; i>=0; i--) {
             RobotInfo info = nearEnemies[i];
-            if (info == null || info.getHealth() < rc.getHealth()) continue;
+            if (info == null || (info.getHealth() < rc.getHealth() && info.getHealth() < 50)) continue;
 
             Direction dir = Robot.rc.getLocation().directionTo(info.location);
             for (int j=7; j>=0; j--) {
@@ -117,20 +117,6 @@ public class MicroManager {
         }
     }
 
-    static void tryDirtFillup() throws GameActionException {
-        if (Robot.rc.getDirt() > 5 || !Robot.rc.isActionReady()) return;
-
-        Direction dir = Robot.rc.getDirection();
-        MapLocation loc = Robot.rc.getLocation();
-        if (Robot.rc.canRemoveDirt(loc.add(dir))) {
-            Robot.rc.removeDirt(loc.add(dir));
-        } else if (Robot.rc.canRemoveDirt(loc.add(dir.rotateRight()))) {
-            Robot.rc.removeDirt(loc.add(dir.rotateRight()));
-        } else if (Robot.rc.canRemoveDirt(loc.add(dir.rotateLeft()))) {
-            Robot.rc.removeDirt(loc.add(dir.rotateLeft()));
-        }
-    }
-
     static void microRatMovement() throws GameActionException {
         if (!rc.isMovementReady()) return;
 
@@ -166,7 +152,7 @@ public class MicroManager {
                     && rc.getCarrying() == null) { // encourage chasing
                 int dist = Navigation.BellmanFordNavigator.getBFDist(false, dest);
                 score -= dist == Constants.INF ? 100000 : 10000 * (dist + 3);
-            } else if (Cache.enemyCacheSize > Cache.allyCacheSize+1 ||  rc.getCarrying() != null) { // encourage backing away
+            } else if (Cache.enemyCacheSize > Cache.allyCacheSize+1 || rc.getCarrying() != null || !rc.isActionReady()) { // encourage backing away
                 int dist = Navigation.BellmanFordNavigator.getBFDist(false, dest);
                 score += dist == Constants.INF ? 1000 : 100 * dist;
             }

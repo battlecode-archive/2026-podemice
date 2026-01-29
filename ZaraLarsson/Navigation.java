@@ -26,7 +26,7 @@ public class Navigation {
         if (!rc.isMovementReady())
             return Direction.CENTER;
 
-        if (lastTarget == null || !lastTarget.equals(target)) { // sufficiently new target
+        if (lastTarget == null || lastTarget.distanceSquaredTo(target) > 3) { // sufficiently new target
             // reset nav
             lastTarget = target;
             lastPosition = null;
@@ -69,7 +69,7 @@ public class Navigation {
 
                 if (dir != null) {
                     rc.setIndicatorDot(rc.getLocation().add(dir), 128, 128, 255);
-                    if (rc.canMove(dir)) lastBFSuccess = rc.getRoundNum();
+                    if (rc.canMove(dir) && dir != Direction.CENTER) lastBFSuccess = rc.getRoundNum();
                     return dir;
                 }
             }
@@ -427,24 +427,24 @@ public class Navigation {
             MapLocation loc = rc.getLocation().add(dir);
             if (rc.canMove(dir)) {
                 // TODO: Implement once caching nearby allies
-//                // it is not ok to move onto a tile to block a teammate's movement
-//                for (int i = Cache.MAX_ALLY_CACHE_SIZE; --i >= 0;) {
-//                    RobotInfo ally = Cache.allyCache[i];
-//                    if (ally == null || !ally.location.isAdjacentTo(loc))
-//                        continue;
-//                    boolean ok = false;
-//                    for (Direction d: Robot.directions) {
-//                        MapLocation a = ally.location.add(d);
-//                        if (rc.canSenseLocation(a) && rc.sensePassability(a) && (rc.senseRobotAtLocation(a) == null || a.equals(rc.getLocation())) && !loc.equals(a)) {
-//                            ok = true;
-//                            break;
-//                        }
-//                    }
-//                    if (!ok) {
-////                        Debug.setIndicatorDot(Debug.MICRO, rc.getLocation().add(dir), 255, 0, 0);
-//                        return false;
-//                    }
-//                }
+                // it is not ok to move onto a tile to block a teammate's movement
+                for (int i = Cache.MAX_ALLY_CACHE_SIZE; --i >= 0;) {
+                    RobotInfo ally = Cache.allyCache[i];
+                    if (ally == null || !ally.location.isAdjacentTo(loc))
+                        continue;
+                    boolean ok = false;
+                    for (Direction d: Robot.directions) {
+                        MapLocation a = ally.location.add(d);
+                        if (rc.canSenseLocation(a) && rc.sensePassability(a) && (rc.senseRobotAtLocation(a) == null || a.equals(rc.getLocation())) && !loc.equals(a)) {
+                            ok = true;
+                            break;
+                        }
+                    }
+                    if (!ok) {
+//                        Debug.setIndicatorDot(Debug.MICRO, rc.getLocation().add(dir), 255, 0, 0);
+                        return false;
+                    }
+                }
                 return true;
             }
 

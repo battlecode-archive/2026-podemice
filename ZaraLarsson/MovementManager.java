@@ -1,9 +1,6 @@
 package ZaraLarsson;
 
-import battlecode.common.Direction;
-import battlecode.common.GameActionException;
-import battlecode.common.MapLocation;
-import battlecode.common.RobotInfo;
+import battlecode.common.*;
 
 /**
  * Movement manager. This class stores info about adjacent tiles. There are three possible cases: PASSAABLE, IMPASSABLE, or FILL+PASSABLE.
@@ -56,6 +53,17 @@ public class MovementManager {
         if (m == PASSABLE) {
             if (Robot.rc.canTurn(dir) && !Robot.rc.getDirection().equals(dir))
                 Robot.rc.turn(dir);
+
+            RobotInfo[] ri = Robot.rc.senseNearbyRobots(-1, Robot.rc.getTeam().opponent());
+            if (ri.length != 0) {
+                TargetManager.curObjective = TargetManager.Objective.ATTACK_RAT;
+                for (int i=ri.length-1; i>=0; i--) {
+                    if (ri[i].team.equals(Robot.rc.getTeam())) {
+                        Cache.insertAlly(ri[i]);
+                    }
+                }
+                return;
+            }
 
             if (Robot.rc.canMove(dir)) Robot.rc.move(dir);
             //maybe update

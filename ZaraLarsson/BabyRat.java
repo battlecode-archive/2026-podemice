@@ -33,7 +33,8 @@ public class BabyRat extends Robot {
 
             ThrowMicroManager.tryPickup();
             ThrowMicroManager.tryThrow();
-            MicroManager.tryAttackTrap();
+            MicroManager.tryTrapRat();
+            MicroManager.tryAttack();
         } else if (TargetManager.curObjective == TargetManager.Objective.DANGER) {
             MicroManager.tryAttackCat();
         }
@@ -51,7 +52,8 @@ public class BabyRat extends Robot {
             MicroManager.microRatMovement();
 
             ThrowMicroManager.tryPickup();
-            MicroManager.tryAttackTrap();
+            MicroManager.tryTrapRat();
+            MicroManager.tryAttack();
         } else if (TargetManager.curObjective == TargetManager.Objective.DANGER) {
             MicroManager.tryAttackCat();
             if (rc.getHealth() >= 1000 || rc.getRawCheese() >= 10) MicroManager.tryBlockCat(false);
@@ -79,14 +81,12 @@ public class BabyRat extends Robot {
 
         if (TargetManager.curObjective != TargetManager.Objective.ATTACK_RAT) {
             MovementManager.move(moveDir);
-            MicroManager.tryDirtFillup();
         }
 
         if (TargetManager.curObjective == TargetManager.Objective.DANGER) {
             if (rc.canTurn()) rc.turn(rc.getLocation().directionTo(closeCat.location));
-        } else if (rc.canTurn() && TargetManager.curObjective == TargetManager.Objective.RETREAT) {
-            MapLocation closest = Cache.closestEnemy().location;
-            if (closest != null) rc.turn(rc.getLocation().directionTo(closest));
+        } else if (rc.canTurn() && TargetManager.curObjective == TargetManager.Objective.RETURN) {
+            if (lastRatKingSeen != null) rc.turn(rc.getLocation().directionTo(lastRatKingSeen));
         } else if (rc.canTurn() && TargetManager.curObjective != TargetManager.Objective.ATTACK_RAT) {
             if (switchDir % 2 == 0) rc.turn(rc.getDirection().rotateRight());
             else rc.turn(rc.getDirection().rotateLeft());
