@@ -86,7 +86,7 @@ public class ThrowMicroManager {
         if (!Robot.rc.onTheMap(loc.add(dir)) || Robot.directTiles[x+dir.dx][y+dir.dy] == -1)
             return -Constants.INF;
 
-        while (dist++ < 8) {
+        while (dist++ < 5) {
             MapLocation dest = Util.addMultipleDir(loc, dir, dist);
             int damage = 4 * (8 - dist);
 

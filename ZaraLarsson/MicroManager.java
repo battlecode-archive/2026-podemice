@@ -151,8 +151,10 @@ public class MicroManager {
             if (closestEnemy.location.distanceSquaredTo(dest) <= 2) {
                 if (Util.ratCanAttack(closestEnemy, dest)) {
                     if (rc.getHealth() <= closestEnemy.health - 10) score -= 1000;
-                    else if (rc.getHealth() > closestEnemy.health + 10) score += 300;
-                    else score += 100;
+                    else if (Robot.rc.isActionReady()) {
+                        if (rc.getHealth() > closestEnemy.health + 10) score += 300;
+                        else score += 100;
+                    }
                 } else if (Robot.rc.isActionReady() && (Robot.rc.canTurn()
                         || Util.ratCanAttack(dest, Robot.rc.getDirection(), closestEnemy.location))) {
                     score += 800;
@@ -160,7 +162,8 @@ public class MicroManager {
                     if (!Util.ratCanAttack(dest, Robot.rc.getDirection(), closestEnemy.location))
                         turnDir = dest.directionTo(closestEnemy.location);
                 }
-            } else if (Cache.enemyCacheSize <= Cache.allyCacheSize && rc.getCarrying() == null) { // encourage chasing
+            } else if ((Cache.enemyCacheSize <= Cache.allyCacheSize || closestEnemy.carryingRobot != null && Cache.enemyCacheSize <= Cache.allyCacheSize-1)
+                    && rc.getCarrying() == null) { // encourage chasing
                 int dist = Navigation.BellmanFordNavigator.getBFDist(false, dest);
                 score -= dist == Constants.INF ? 100000 : 10000 * (dist + 3);
             } else if (Cache.enemyCacheSize > Cache.allyCacheSize+1 ||  rc.getCarrying() != null) { // encourage backing away

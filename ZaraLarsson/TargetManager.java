@@ -297,8 +297,8 @@ public class TargetManager {
                             closest = cheeseTowers[j];
                             bestID = j;
                         } else if ((closest2 == null || closest2.distanceSquaredTo(decode) > cheeseTowers[j].distanceSquaredTo(decode))) {
-                            closest = cheeseTowers[j];
-                            bestID = j;
+                            closest2 = cheeseTowers[j];
+                            bestID2 = j;
                         }
                     }
                 }

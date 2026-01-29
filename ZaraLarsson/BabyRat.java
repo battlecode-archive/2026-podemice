@@ -48,9 +48,10 @@ public class BabyRat extends Robot {
 //        Debug.appendWord("Nav. ");
 
         if (TargetManager.curObjective == TargetManager.Objective.ATTACK_RAT) {
+            MicroManager.microRatMovement();
+
             ThrowMicroManager.tryPickup();
             MicroManager.tryAttackTrap();
-            MicroManager.microRatMovement();
         } else if (TargetManager.curObjective == TargetManager.Objective.DANGER) {
             MicroManager.tryAttackCat();
             if (rc.getHealth() >= 1000 || rc.getRawCheese() >= 10) MicroManager.tryBlockCat(false);
